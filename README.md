@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.5.1 — 04/12/2026
+- Botão "Conciliar com Financeiro" em Tarefas Finalizadas: cria a receita das tarefas antigas sem lançamento, com lista para conferir antes e usando a data de entrega
+
 ### v1.5.0 — 04/12/2026
 - Cadastro único na tarefa: o cliente novo entra no funil (Em Produção) e o cliente existente é reaproveitado, com busca por nome
 - Pagamentos na tarefa (campo "Já recebi" e botão 💵, total ou parcial); a receita só entra no Financeiro quando o pagamento é registrado

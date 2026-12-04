@@ -1277,6 +1277,19 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
   </div>
 </div>
 
+<!-- Modal: Conciliar finalizadas com o Financeiro -->
+<div class="modal-overlay" id="modal-conciliar">
+  <div class="modal" style="width:480px;max-height:85vh;overflow:auto">
+    <div class="modal-title">🔗 Conciliar com Financeiro</div>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px" id="conc-intro"></p>
+    <div id="conc-lista"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-conciliar')">Cancelar</button>
+      <button class="btn btn-primary" id="conc-btn" onclick="confirmarConciliar()">✅ Criar lançamentos</button>
+    </div>
+  </div>
+</div>
+
 <!-- Modal: Registrar Pagamento da Tarefa -->
 <div class="modal-overlay" id="modal-pagamento">
   <div class="modal" style="width:400px">
@@ -1590,6 +1603,7 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
   <div class="page" id="page-tarefas-finalizadas">
     <div class="section-header">
       <div><div class="section-title">✅ Tarefas Finalizadas</div><div class="section-sub">HISTÓRICO DE PEDIDOS ENTREGUES</div></div>
+      <button class="btn btn-ghost" onclick="abrirConciliar()" title="Cria no Financeiro a receita das finalizadas que ainda não têm lançamento">🔗 Conciliar com Financeiro</button>
     </div>
     <div class="card"><div class="card-body" id="finalizadas-list" style="padding:0 20px"></div></div>
   </div>
@@ -4654,7 +4668,12 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.5.0',data:'04 DEZ 2026',titulo:'Cadastro único: tarefa, cliente e financeiro',novo:true,itens:[
+  {v:'1.5.1',data:'04 DEZ 2026',titulo:'Conciliar finalizadas com o Financeiro',novo:true,itens:[
+    'Botão "Conciliar com Financeiro" em Tarefas Finalizadas: cria a receita das tarefas antigas que ficaram sem lançamento',
+    'Mostra a lista antes de lançar, para você desmarcar o que já foi lançado de outra forma',
+    'Os lançamentos usam a data de entrega da tarefa'
+  ]},
+  {v:'1.5.0',data:'04 DEZ 2026',titulo:'Cadastro único: tarefa, cliente e financeiro',itens:[
     'Nova Tarefa com busca de clientes: cliente novo entra sozinho no funil, em Em Produção',
     'Campo "Já recebi" na tarefa e botão 💵 para registrar pagamentos (total ou parcial)',
     'A receita só entra no Financeiro quando o pagamento é registrado, ligada à tarefa',
@@ -5023,6 +5042,64 @@ function registrarPagamento(t,valor,data){
   t.pago=parseFloat(((t.pago||0)+valor).toFixed(2));
   transacoes.unshift({id:nextTxId++,tipo:'entrada',desc:'Pedido — '+t.name+' — '+t.client,valor,data:data||_hojeISO(),cat:'Venda de peça',tarefaId:t.id,clienteId:t.clienteId});
 }
+// ---- Conciliar finalizadas antigas com o Financeiro (uso único / sempre que precisar) ----
+// Cria a receita das finalizadas marcadas como pagas que ainda não têm lançamento.
+function _conciliarPendentes(){
+  const usados=new Set(),pend=[],adotar=[];
+  finalizadas.forEach(t=>{
+    if(!(t.pago>0))return;
+    let cob=0;
+    transacoes.forEach(x=>{if(x.tipo==='entrada'&&x.tarefaId===t.id){cob+=x.valor;usados.add(x.id);}});
+    if(t.clienteId){
+      transacoes.forEach(x=>{
+        if(x.tipo==='entrada'&&!x.tarefaId&&x.clienteId===t.clienteId&&!usados.has(x.id)){cob+=x.valor;usados.add(x.id);adotar.push([x,t.id]);}
+      });
+    }
+    const falta=parseFloat(((t.pago||0)-cob).toFixed(2));
+    if(falta>0.004)pend.push({t,falta});
+  });
+  return {pend,adotar};
+}
+function _dataEntregaISO(t){
+  if(t.deliveredTs)return new Date(t.deliveredTs).toISOString().slice(0,10);
+  const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t.deliveredAt||'');
+  return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):_hojeISO();
+}
+let _concPend=[];
+function abrirConciliar(){
+  const r=_conciliarPendentes();
+  _concPend=r.pend;
+  const intro=document.getElementById('conc-intro'),lista=document.getElementById('conc-lista'),btn=document.getElementById('conc-btn');
+  if(!_concPend.length){
+    intro.textContent='Tudo certo: nenhuma tarefa finalizada está sem lançamento no Financeiro.';
+    lista.innerHTML='';btn.style.display='none';
+  }else{
+    const tot=_concPend.reduce((s,x)=>s+x.falta,0);
+    intro.textContent=_concPend.length+' tarefa(s) finalizada(s) sem receita no Financeiro, somando '+fmt(tot)+'. Desmarque as que já foram lançadas de outra forma (por exemplo, pelo Orçamento).';
+    lista.innerHTML=_concPend.map((x,i)=>`<label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer">
+      <input type="checkbox" class="conc-chk" data-i="${i}" checked>
+      <span style="flex:1">${x.t.name} — ${x.t.client}<br><span style="font-size:11px;color:var(--text-muted)">Entregue ${x.t.deliveredAt||''}</span></span>
+      <strong>${fmt(x.falta)}</strong></label>`).join('');
+    btn.style.display='';
+  }
+  openModal('modal-conciliar');
+}
+function confirmarConciliar(){
+  const r=_conciliarPendentes();
+  r.adotar.forEach(([x,id])=>{x.tarefaId=id;});
+  const marcados=[...document.querySelectorAll('.conc-chk')].filter(c=>c.checked).map(c=>parseInt(c.dataset.i));
+  let n=0,tot=0;
+  marcados.forEach(i=>{
+    const x=_concPend[i];if(!x)return;
+    transacoes.push({id:nextTxId++,tipo:'entrada',desc:'Pedido — '+x.t.name+' — '+x.t.client,valor:x.falta,data:_dataEntregaISO(x.t),cat:'Venda de peça',tarefaId:x.t.id,clienteId:x.t.clienteId});
+    n++;tot+=x.falta;
+  });
+  transacoes.sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
+  renderFinanceiro();salvarDB();
+  closeModal('modal-conciliar');
+  showToast(n?'🔗 '+n+' lançamento(s) criado(s): '+fmt(tot)+' em receitas.':'Nada foi lançado.');
+}
+
 let pagTaskId=null;
 function abrirPagamento(id){
   const t=_achaTarefa(id);if(!t)return;
