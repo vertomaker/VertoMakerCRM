@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.5.4 — 04/12/2026
+- Estatísticas: painel "A Receber" (total em aberto por cliente, com botão 💵 para registrar o pagamento ali mesmo) e painel "Mais Vendidos" (top 5 peças por pedidos, com unidades e faturamento)
+
 ### v1.5.3 — 04/12/2026
 - Conciliar tarefas: cada tarefa vira um card (pedido) no funil, reaproveitando o card antigo do mesmo pedido
 - Conciliar finalizadas: reconhece receitas antigas já lançadas (mesmo valor e nome da tarefa) e não duplica
@@ -67,7 +70,6 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Em breve
 
-- Estatísticas: painel de A receber e mais vendidos
 - Geradores 3D
 - Otimizador de Projetos
 - Vitrine pública

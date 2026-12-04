@@ -1645,6 +1645,18 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
       <div class="stat-card"><div class="stat-label">Concluídas</div><div class="stat-value" style="color:var(--success)" id="stat-conc">5</div><div class="stat-sub">✅ Entregues</div></div>
     </div>
 
+    <!-- A RECEBER + MAIS VENDIDOS -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px">
+      <div class="card">
+        <div class="card-header"><div class="card-title">💵 A Receber</div><div style="font-size:12px;color:var(--text-muted)" id="est-receber-sub"></div></div>
+        <div class="card-body" id="est-receber-body"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">🏆 Mais Vendidos</div><div style="font-size:12px;color:var(--text-muted)">Por peça, desde o início</div></div>
+        <div class="card-body" id="est-vendidos-body"></div>
+      </div>
+    </div>
+
     <!-- DASHBOARD FINANCEIRO -->
     <div class="card" style="margin-bottom:14px">
       <div class="card-header" style="flex-wrap:wrap;gap:10px">
@@ -4684,7 +4696,11 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.5.3',data:'04 DEZ 2026',titulo:'Conciliação por pedido',novo:true,itens:[
+  {v:'1.5.4',data:'04 DEZ 2026',titulo:'Estatísticas: A receber e Mais vendidos',novo:true,itens:[
+    'Painel "A Receber" em Estatísticas: total em aberto, agrupado por cliente, com o botão 💵 para registrar o pagamento ali mesmo',
+    'Painel "Mais Vendidos": ranking das 5 peças com mais pedidos, com unidades e faturamento'
+  ]},
+  {v:'1.5.3',data:'04 DEZ 2026',titulo:'Conciliação por pedido',itens:[
     'Conciliar tarefas: cada tarefa vira um card (pedido) no funil, reaproveitando o card antigo do mesmo pedido',
     'Conciliar finalizadas: reconhece receitas antigas já lançadas (mesmo valor e nome da tarefa) e não duplica'
   ]},
@@ -4730,7 +4746,6 @@ const VTM_CHANGELOG=[
   ]}
 ];
 const VTM_ROADMAP=[
-  'Estatísticas: painel de A receber e mais vendidos',
   'Geradores 3D',
   'Otimizador de Projetos',
   'Vitrine pública',
@@ -4794,7 +4809,7 @@ function navigateTo(pageId,el){
   if(pageId==='atualizacoes')renderAtualizacoes();
   if(pageId==='clientes')renderClientes();
   if(pageId==='configuracoes')atualizarUsoArmazenamento();
-  if(pageId==='estatisticas')renderDashboardFinanceiro();
+  if(pageId==='estatisticas'){renderDashboardFinanceiro();renderEstatisticasPedidos();}
   if(pageId==='orcamento')renderAlertaEstoqueOrcamento();
   if(pageId==='historico-orcamentos')renderHistoricoOrcamentos();
   if(pageId==='colorlab'){ clInit(); }
@@ -5202,7 +5217,7 @@ function confirmarPagamento(){
   const v=parseFloat(document.getElementById('pag-valor').value)||0;
   if(v<=0){showToast('⚠️ Informe um valor válido!','⚠️');return;}
   registrarPagamento(t,v,document.getElementById('pag-data').value);
-  renderTasks();renderFinanceiro();salvarDB();
+  renderTasks();renderFinanceiro();renderEstatisticasPedidos();salvarDB();
   closeModal('modal-pagamento');
   showToast(_restante(t)>0?'💵 '+fmt(v)+' recebidos. Falta '+fmt(_restante(t))+'.':'💵 Pagamento completo! '+fmt(v)+' lançados no Financeiro.');
 }
@@ -5750,6 +5765,57 @@ function renderFinanceiro(){
   // Stats page tx list
   const stEl=document.getElementById('stat-tx-list');
   if(stEl)stEl.innerHTML=listHtml;
+}
+
+// ===================== ESTATÍSTICAS: A RECEBER + MAIS VENDIDOS =====================
+function _escH(t){return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function renderEstatisticasPedidos(){
+  const elR=document.getElementById('est-receber-body'),elV=document.getElementById('est-vendidos-body');
+  if(!elR||!elV)return;
+  const todas=[...tasks.map(t=>({t,aberta:true})),...finalizadas.map(t=>({t,aberta:false}))];
+
+  // A receber, agrupado por cliente
+  const grupos={};
+  todas.forEach(x=>{
+    const falta=_restante(x.t);if(falta<=0)return;
+    const chave=_norm(x.t.client)||'cliente';
+    (grupos[chave]=grupos[chave]||{nome:x.t.client||'Cliente',falta:0,itens:[]});
+    grupos[chave].falta+=falta;grupos[chave].itens.push({t:x.t,falta,aberta:x.aberta});
+  });
+  const lista=Object.values(grupos).sort((a,b)=>b.falta-a.falta);
+  const total=_totalReceber(),nPed=lista.reduce((s,g)=>s+g.itens.length,0);
+  const sub=document.getElementById('est-receber-sub');
+  if(sub)sub.textContent=nPed?nPed+' pedido(s) em aberto':'';
+  if(!lista.length){
+    elR.innerHTML='<div class="empty-state" style="padding:20px 0"><div class="empty-state-icon">✅</div><div class="empty-state-text">Nada a receber. Tudo pago!</div></div>';
+  }else{
+    elR.innerHTML=`<div style="font-size:26px;font-weight:700;color:var(--warning);margin-bottom:12px">${fmt(total)}</div>`+
+    lista.map(g=>`<div style="padding:8px 0;border-top:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:600"><span>${_escH(g.nome)}</span><span>${fmt(g.falta)}</span></div>
+      ${g.itens.map(i=>`<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);margin-top:4px">
+        <span style="flex:1">${_escH(i.t.name)} · ${i.aberta?'em produção':'entregue'} · recebido ${fmt(i.t.pago||0)} de ${fmt(i.t.valor||0)}</span>
+        <strong style="color:var(--text-secondary)">${fmt(i.falta)}</strong>
+        <button class="btn btn-ghost" style="padding:2px 8px" onclick="abrirPagamento(${i.t.id})" title="Registrar pagamento">💵</button></div>`).join('')}
+    </div>`).join('');
+  }
+
+  // Mais vendidos, por nome de peça
+  const pecas={};
+  todas.forEach(x=>{
+    const k=_norm(x.t.name);if(!k)return;
+    const p=(pecas[k]=pecas[k]||{nome:x.t.name,pedidos:0,un:0,fat:0});
+    p.pedidos++;p.un+=(x.t.qtd||1);p.fat+=(x.t.valor||0);
+  });
+  const rank=Object.values(pecas).sort((a,b)=>b.pedidos-a.pedidos||b.fat-a.fat).slice(0,5);
+  if(!rank.length){
+    elV.innerHTML='<div class="empty-state" style="padding:20px 0"><div class="empty-state-icon">📦</div><div class="empty-state-text">Sem pedidos ainda.</div></div>';
+  }else{
+    const medalhas=['🥇','🥈','🥉','4º','5º'];
+    elV.innerHTML=rank.map((p,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;${i?'border-top:1px solid var(--border)':''}">
+      <span style="width:26px;text-align:center;font-size:${i<3?'18':'12'}px">${medalhas[i]}</span>
+      <span style="flex:1;font-size:14px">${_escH(p.nome)}<br><span style="font-size:11px;color:var(--text-muted)">${p.pedidos} pedido(s) · ${p.un} un.</span></span>
+      <strong style="color:var(--success)">${fmt(p.fat)}</strong></div>`).join('');
+  }
 }
 
 // ===================== DASHBOARD FINANCEIRO (gráficos) =====================
