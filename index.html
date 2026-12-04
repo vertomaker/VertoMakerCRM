@@ -1277,6 +1277,19 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
   </div>
 </div>
 
+<!-- Modal: Conciliar tarefas com o funil de Clientes -->
+<div class="modal-overlay" id="modal-conciliar-cli">
+  <div class="modal" style="width:480px;max-height:85vh;overflow:auto">
+    <div class="modal-title">🔗 Conciliar tarefas com Clientes</div>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px" id="conc-cli-intro"></p>
+    <div id="conc-cli-lista"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-conciliar-cli')">Cancelar</button>
+      <button class="btn btn-primary" id="conc-cli-btn" onclick="confirmarConciliarClientes()">✅ Conciliar</button>
+    </div>
+  </div>
+</div>
+
 <!-- Modal: Conciliar finalizadas com o Financeiro -->
 <div class="modal-overlay" id="modal-conciliar">
   <div class="modal" style="width:480px;max-height:85vh;overflow:auto">
@@ -1612,7 +1625,10 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
   <div class="page" id="page-clientes">
     <div class="section-header">
       <div><div class="section-title">👥 Clientes</div><div class="section-sub">FUNIL DE VENDAS · ARRASTE OS CARDS ENTRE AS ETAPAS</div></div>
-      <button class="btn btn-primary" onclick="abrirNovoCliente()">+ Novo Cliente</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost" onclick="abrirConciliarClientes()" title="Cria no funil os clientes das tarefas que ainda não estão nele">🔗 Conciliar tarefas</button>
+        <button class="btn btn-primary" onclick="abrirNovoCliente()">+ Novo Cliente</button>
+      </div>
     </div>
     <div class="kanban-board" id="kanban-board"></div>
   </div>
@@ -4668,7 +4684,11 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.5.1',data:'04 DEZ 2026',titulo:'Conciliar finalizadas com o Financeiro',novo:true,itens:[
+  {v:'1.5.2',data:'04 DEZ 2026',titulo:'Conciliar tarefas com o funil de Clientes',novo:true,itens:[
+    'Botão "Conciliar tarefas" em Clientes: cria no funil os clientes das tarefas antigas que não estavam nele',
+    'Cliente com tarefa aberta entra em Em Produção; só com finalizadas, em Entregue; nome já existente é apenas vinculado'
+  ]},
+  {v:'1.5.1',data:'04 DEZ 2026',titulo:'Conciliar finalizadas com o Financeiro',itens:[
     'Botão "Conciliar com Financeiro" em Tarefas Finalizadas: cria a receita das tarefas antigas que ficaram sem lançamento',
     'Mostra a lista antes de lançar, para você desmarcar o que já foi lançado de outra forma',
     'Os lançamentos usam a data de entrega da tarefa'
@@ -5098,6 +5118,63 @@ function confirmarConciliar(){
   renderFinanceiro();salvarDB();
   closeModal('modal-conciliar');
   showToast(n?'🔗 '+n+' lançamento(s) criado(s): '+fmt(tot)+' em receitas.':'Nada foi lançado.');
+}
+
+// ---- Conciliar tarefas antigas com o funil de Clientes ----
+// Tarefas sem cliente vinculado: cria o cliente (Em Produção se houver tarefa aberta; senão Entregue) ou vincula ao cliente de mesmo nome.
+function _conciliarClientesPendentes(){
+  const grupos={};
+  [...tasks.map(t=>({t,aberta:true})),...finalizadas.map(t=>({t,aberta:false}))].forEach(x=>{
+    const t=x.t,nome=(t.client||'').trim();
+    if(t.clienteId||!nome||_norm(nome)==='cliente')return;
+    const k=_norm(nome);
+    (grupos[k]=grupos[k]||{nome,itens:[],abertas:0,valor:0});
+    grupos[k].itens.push(t);
+    if(x.aberta)grupos[k].abertas++;
+    grupos[k].valor+=t.valor||0;
+  });
+  return Object.values(grupos).map(g=>{
+    const existente=clientes.find(c=>_norm(c.nome)===_norm(g.nome));
+    return {...g,existente,nome:existente?existente.nome:g.nome};
+  });
+}
+let _concCli=[];
+function abrirConciliarClientes(){
+  _concCli=_conciliarClientesPendentes();
+  const intro=document.getElementById('conc-cli-intro'),lista=document.getElementById('conc-cli-lista'),btn=document.getElementById('conc-cli-btn');
+  if(!_concCli.length){
+    intro.textContent='Tudo certo: todas as tarefas já estão ligadas a um cliente do funil.';
+    lista.innerHTML='';btn.style.display='none';
+  }else{
+    intro.textContent=_concCli.length+' cliente(s) com tarefas fora do funil. Desmarque o que não quiser criar ou vincular.';
+    lista.innerHTML=_concCli.map((g,i)=>{
+      const destino=g.existente?'vincular ao cliente existente':'criar em '+(g.abertas?'Em Produção':'Entregue');
+      return `<label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer">
+      <input type="checkbox" class="conc-cli-chk" data-i="${i}" checked>
+      <span style="flex:1">${g.nome}<br><span style="font-size:11px;color:var(--text-muted)">${g.itens.length} tarefa(s) · ${destino}</span></span>
+      <strong>${fmt(g.valor)}</strong></label>`;}).join('');
+    btn.style.display='';
+  }
+  openModal('modal-conciliar-cli');
+}
+function confirmarConciliarClientes(){
+  const marcados=[...document.querySelectorAll('.conc-cli-chk')].filter(c=>c.checked).map(c=>parseInt(c.dataset.i));
+  let criados=0,vinculados=0;
+  marcados.forEach(i=>{
+    const g=_concCli[i];if(!g)return;
+    let c=g.existente;
+    if(c){
+      if(g.abertas&&['contato','orcamento','vendido'].includes(c.estagio))c.estagio='producao';
+      c.pedidoCriado=true;vinculados++;
+    }else{
+      c={id:nextClienteId++,nome:g.nome,contato:'',estagio:g.abertas?'producao':'entregue',valor:g.valor,origem:'',obs:'',pedidoCriado:true};
+      clientes.push(c);criados++;
+    }
+    g.itens.forEach(t=>{t.clienteId=c.id;});
+  });
+  renderClientes();renderTasks();salvarDB();
+  closeModal('modal-conciliar-cli');
+  showToast(marcados.length?'🔗 '+criados+' cliente(s) criado(s) e '+vinculados+' vinculado(s) ao funil.':'Nada foi alterado.');
 }
 
 let pagTaskId=null;

@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.5.2 — 04/12/2026
+- Botão "Conciliar tarefas" em Clientes: cria no funil os clientes das tarefas antigas (Em Produção se houver tarefa aberta, Entregue se só tiver finalizadas) ou vincula ao cliente de mesmo nome
+
 ### v1.5.1 — 04/12/2026
 - Botão "Conciliar com Financeiro" em Tarefas Finalizadas: cria a receita das tarefas antigas sem lançamento, com lista para conferir antes e usando a data de entrega
 
