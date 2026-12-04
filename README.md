@@ -35,6 +35,10 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.5.3 — 04/12/2026
+- Conciliar tarefas: cada tarefa vira um card (pedido) no funil, reaproveitando o card antigo do mesmo pedido
+- Conciliar finalizadas: reconhece receitas antigas já lançadas (mesmo valor e nome da tarefa) e não duplica
+
 ### v1.5.2 — 04/12/2026
 - Botão "Conciliar tarefas" em Clientes: cria no funil os clientes das tarefas antigas (Em Produção se houver tarefa aberta, Entregue se só tiver finalizadas) ou vincula ao cliente de mesmo nome
 

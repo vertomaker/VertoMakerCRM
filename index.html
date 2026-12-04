@@ -4684,7 +4684,11 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.5.2',data:'04 DEZ 2026',titulo:'Conciliar tarefas com o funil de Clientes',novo:true,itens:[
+  {v:'1.5.3',data:'04 DEZ 2026',titulo:'Conciliação por pedido',novo:true,itens:[
+    'Conciliar tarefas: cada tarefa vira um card (pedido) no funil, reaproveitando o card antigo do mesmo pedido',
+    'Conciliar finalizadas: reconhece receitas antigas já lançadas (mesmo valor e nome da tarefa) e não duplica'
+  ]},
+  {v:'1.5.2',data:'04 DEZ 2026',titulo:'Conciliar tarefas com o funil de Clientes',itens:[
     'Botão "Conciliar tarefas" em Clientes: cria no funil os clientes das tarefas antigas que não estavam nele',
     'Cliente com tarefa aberta entra em Em Produção; só com finalizadas, em Entregue; nome já existente é apenas vinculado'
   ]},
@@ -5075,6 +5079,11 @@ function _conciliarPendentes(){
         if(x.tipo==='entrada'&&!x.tarefaId&&x.clienteId===t.clienteId&&!usados.has(x.id)){cob+=x.valor;usados.add(x.id);adotar.push([x,t.id]);}
       });
     }
+    if(cob<=0){
+      const nm=_norm(t.name);
+      const x=nm?transacoes.find(y=>y.tipo==='entrada'&&!y.tarefaId&&!usados.has(y.id)&&y.valor===t.pago&&_norm(y.desc).includes(nm)):null;
+      if(x){cob+=x.valor;usados.add(x.id);adotar.push([x,t.id]);}
+    }
     const falta=parseFloat(((t.pago||0)-cob).toFixed(2));
     if(falta>0.004)pend.push({t,falta});
   });
@@ -5121,38 +5130,38 @@ function confirmarConciliar(){
 }
 
 // ---- Conciliar tarefas antigas com o funil de Clientes ----
-// Tarefas sem cliente vinculado: cria o cliente (Em Produção se houver tarefa aberta; senão Entregue) ou vincula ao cliente de mesmo nome.
+// Cada card do funil é um PEDIDO. Para cada tarefa sem cliente vinculado: reaproveita o card existente do mesmo cliente
+// (mesmo pedido: obs igual ao nome da tarefa, ou mesmo valor) ou cria um card novo (Em Produção se aberta; senão Entregue).
 function _conciliarClientesPendentes(){
-  const grupos={};
+  const claimed=new Set([...tasks,...finalizadas].filter(t=>t.clienteId).map(t=>t.clienteId));
+  const itens=[];
   [...tasks.map(t=>({t,aberta:true})),...finalizadas.map(t=>({t,aberta:false}))].forEach(x=>{
     const t=x.t,nome=(t.client||'').trim();
     if(t.clienteId||!nome||_norm(nome)==='cliente')return;
-    const k=_norm(nome);
-    (grupos[k]=grupos[k]||{nome,itens:[],abertas:0,valor:0});
-    grupos[k].itens.push(t);
-    if(x.aberta)grupos[k].abertas++;
-    grupos[k].valor+=t.valor||0;
+    const doCliente=clientes.filter(c=>_norm(c.nome)===_norm(nome)&&!claimed.has(c.id));
+    let card=doCliente.find(c=>_norm(c.obs)&&_norm(c.obs)===_norm(t.name))
+          ||doCliente.find(c=>(c.valor||0)===(t.valor||0)&&(t.valor||0)>0)
+          ||(x.aberta?doCliente.find(c=>['contato','orcamento','vendido'].includes(c.estagio)):null);
+    if(card)claimed.add(card.id);
+    itens.push({t,aberta:x.aberta,nome:card?card.nome:nome,card});
   });
-  return Object.values(grupos).map(g=>{
-    const existente=clientes.find(c=>_norm(c.nome)===_norm(g.nome));
-    return {...g,existente,nome:existente?existente.nome:g.nome};
-  });
+  return itens;
 }
 let _concCli=[];
 function abrirConciliarClientes(){
   _concCli=_conciliarClientesPendentes();
   const intro=document.getElementById('conc-cli-intro'),lista=document.getElementById('conc-cli-lista'),btn=document.getElementById('conc-cli-btn');
   if(!_concCli.length){
-    intro.textContent='Tudo certo: todas as tarefas já estão ligadas a um cliente do funil.';
+    intro.textContent='Tudo certo: todas as tarefas já estão ligadas a um card do funil.';
     lista.innerHTML='';btn.style.display='none';
   }else{
-    intro.textContent=_concCli.length+' cliente(s) com tarefas fora do funil. Desmarque o que não quiser criar ou vincular.';
-    lista.innerHTML=_concCli.map((g,i)=>{
-      const destino=g.existente?'vincular ao cliente existente':'criar em '+(g.abertas?'Em Produção':'Entregue');
+    intro.textContent=_concCli.length+' tarefa(s) fora do funil. Cada tarefa vira um card (pedido) do cliente; desmarque o que não quiser.';
+    lista.innerHTML=_concCli.map((x,i)=>{
+      const destino=x.card?'vincular ao card existente'+(x.card.obs?' ("'+x.card.obs+'")':''):'criar card em '+(x.aberta?'Em Produção':'Entregue');
       return `<label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer">
       <input type="checkbox" class="conc-cli-chk" data-i="${i}" checked>
-      <span style="flex:1">${g.nome}<br><span style="font-size:11px;color:var(--text-muted)">${g.itens.length} tarefa(s) · ${destino}</span></span>
-      <strong>${fmt(g.valor)}</strong></label>`;}).join('');
+      <span style="flex:1">${x.nome} — ${x.t.name}<br><span style="font-size:11px;color:var(--text-muted)">${destino}</span></span>
+      <strong>${fmt(x.t.valor||0)}</strong></label>`;}).join('');
     btn.style.display='';
   }
   openModal('modal-conciliar-cli');
@@ -5161,20 +5170,21 @@ function confirmarConciliarClientes(){
   const marcados=[...document.querySelectorAll('.conc-cli-chk')].filter(c=>c.checked).map(c=>parseInt(c.dataset.i));
   let criados=0,vinculados=0;
   marcados.forEach(i=>{
-    const g=_concCli[i];if(!g)return;
-    let c=g.existente;
+    const x=_concCli[i];if(!x)return;
+    let c=x.card;
     if(c){
-      if(g.abertas&&['contato','orcamento','vendido'].includes(c.estagio))c.estagio='producao';
+      if(x.aberta&&['contato','orcamento','vendido'].includes(c.estagio))c.estagio='producao';
       c.pedidoCriado=true;vinculados++;
     }else{
-      c={id:nextClienteId++,nome:g.nome,contato:'',estagio:g.abertas?'producao':'entregue',valor:g.valor,origem:'',obs:'',pedidoCriado:true};
+      const irmao=clientes.find(k=>_norm(k.nome)===_norm(x.nome));
+      c={id:nextClienteId++,nome:x.nome,contato:irmao?irmao.contato||'':'',estagio:x.aberta?'producao':'entregue',valor:x.t.valor||0,origem:irmao?irmao.origem||'':'',obs:x.t.name,pedidoCriado:true};
       clientes.push(c);criados++;
     }
-    g.itens.forEach(t=>{t.clienteId=c.id;});
+    x.t.clienteId=c.id;
   });
   renderClientes();renderTasks();salvarDB();
   closeModal('modal-conciliar-cli');
-  showToast(marcados.length?'🔗 '+criados+' cliente(s) criado(s) e '+vinculados+' vinculado(s) ao funil.':'Nada foi alterado.');
+  showToast(marcados.length?'🔗 '+criados+' card(s) criado(s) e '+vinculados+' vinculado(s) ao funil.':'Nada foi alterado.');
 }
 
 let pagTaskId=null;
