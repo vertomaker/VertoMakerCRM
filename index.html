@@ -569,7 +569,9 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Cliente</label>
-          <input type="text" class="form-input" placeholder="Nome do cliente" id="nt-client">
+          <input type="text" class="form-input" placeholder="Nome do cliente" id="nt-client" list="clientes-dl" autocomplete="off">
+          <input type="hidden" id="nt-clienteId">
+          <datalist id="clientes-dl"></datalist>
         </div>
         <div class="form-group">
           <label class="form-label">Prazo de Entrega</label>
@@ -588,6 +590,10 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
         <div class="form-group">
           <label class="form-label">Valor Cobrado (R$)</label>
           <input type="number" class="form-input" placeholder="Ex: 85.00" step="0.01" id="nt-valor">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Já recebi (R$)</label>
+          <input type="number" class="form-input" placeholder="0 = nada ainda" step="0.01" min="0" id="nt-pago">
         </div>
         <div class="form-group" style="grid-column:1/-1">
           <label class="form-label">Observações</label>
@@ -1223,7 +1229,7 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Cliente</label>
-          <input type="text" class="form-input" id="et-client">
+          <input type="text" class="form-input" id="et-client" list="clientes-dl" autocomplete="off">
         </div>
         <div class="form-group">
           <label class="form-label">Prazo de Entrega</label>
@@ -1261,9 +1267,37 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
   <div class="modal" style="width:380px">
     <div class="modal-title">🗑️ Excluir Tarefa</div>
     <p style="font-size:14px;color:var(--text-secondary)">Tem certeza que deseja excluir a tarefa <strong id="excluir-tarefa-nome" style="color:var(--text-primary)"></strong>? Esta ação não pode ser desfeita.</p>
+    <label id="excluir-tarefa-fin-box" style="display:none;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);margin-top:12px;cursor:pointer">
+      <input type="checkbox" id="excluir-tarefa-fin"> Também excluir <strong id="excluir-tarefa-fin-val"></strong> já lançados no Financeiro
+    </label>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal('modal-excluir-tarefa')">Cancelar</button>
       <button class="btn btn-danger" onclick="excluirTarefaConfirmado()">🗑️ Excluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Registrar Pagamento da Tarefa -->
+<div class="modal-overlay" id="modal-pagamento">
+  <div class="modal" style="width:400px">
+    <div class="modal-title">💵 Registrar Pagamento</div>
+    <p style="font-size:14px;color:var(--text-primary);font-weight:600;margin-bottom:4px" id="pag-nome"></p>
+    <p style="font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;margin-bottom:14px" id="pag-resumo"></p>
+    <div class="orcamento-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Valor recebido (R$)</label>
+          <input type="number" class="form-input" step="0.01" min="0" id="pag-valor">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Data</label>
+          <input type="date" class="form-input" id="pag-data">
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-pagamento')">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarPagamento()">✅ Confirmar</button>
     </div>
   </div>
 </div>
@@ -2640,6 +2674,18 @@ function aplicarDB(db){
   clCustomPaints = Array.isArray(db.clCustomPaints) ? db.clCustomPaints : [];
   clNextCustomId = db.clNextCustomId || (clCustomPaints.length+1);
 
+  // Migração (v1.5.0): campo "pago" nas tarefas. Finalizadas antigas contam como já recebidas;
+  // tarefas em andamento herdam as receitas já lançadas para o mesmo cliente.
+  finalizadas.forEach(t=>{ if(typeof t.pago!=='number') t.pago=t.valor||0; });
+  tasks.forEach(t=>{
+    if(typeof t.pago==='number') return;
+    let pago=0;
+    if(t.clienteId){
+      transacoes.forEach(x=>{ if(x.tipo==='entrada' && x.clienteId===t.clienteId && !x.tarefaId){ pago+=x.valor; x.tarefaId=t.id; } });
+    }
+    t.pago=Math.min(pago,t.valor||0);
+  });
+
   return true;
 }
 
@@ -2700,7 +2746,14 @@ function restaurarBackup(ev){
 
 // ===================== UTILS =====================
 function fmt(v){return'R$ '+v.toFixed(2).replace('.',',');}
-function openModal(id){if(id==='modal-task'&&typeof mmReset==='function')mmReset('nt');document.getElementById(id).classList.add('show');}
+function openModal(id){
+  if(id==='modal-task'){
+    if(typeof mmReset==='function')mmReset('nt');
+    ['nt-name','nt-client','nt-date','nt-qtd','nt-valor','nt-pago','nt-obs','nt-clienteId'].forEach(i=>{const e=document.getElementById(i);if(e)e.value='';});
+  }
+  if(id==='modal-task'||id==='modal-editar-tarefa')atualizarDatalistClientes();
+  document.getElementById(id).classList.add('show');
+}
 function closeModal(id){document.getElementById(id).classList.remove('show');}
 document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',function(e){if(e.target===this)this.classList.remove('show');}));
 
@@ -4601,7 +4654,15 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.4.0',data:'26 NOV 2026',titulo:'Cortador 3D e ajustes de uso no celular',novo:true,itens:[
+  {v:'1.5.0',data:'04 DEZ 2026',titulo:'Cadastro único: tarefa, cliente e financeiro',novo:true,itens:[
+    'Nova Tarefa com busca de clientes: cliente novo entra sozinho no funil, em Em Produção',
+    'Campo "Já recebi" na tarefa e botão 💵 para registrar pagamentos (total ou parcial)',
+    'A receita só entra no Financeiro quando o pagamento é registrado, ligada à tarefa',
+    'Editar a tarefa atualiza o cliente do funil; marcar Vendido abre a Nova Tarefa já preenchida',
+    'Resumo "A receber" na lista de tarefas; ao excluir a tarefa você escolhe se apaga os lançamentos',
+    'Data de entrega vazia passa a usar a data de hoje'
+  ]},
+  {v:'1.4.0',data:'26 NOV 2026',titulo:'Cortador 3D e ajustes de uso no celular',itens:[
     'Cortador 3D: importação com limpeza da malha (solda tolerante, normais invertidas, aviso de malha aberta)',
     'Corte livre por pontos, com encaixes (pino solto, degrau com ressalto, chave anti-rotação e eixo da perna)',
     'Mensagens de erro mais claras para modelos com pernas unidas por base',
@@ -4626,7 +4687,7 @@ const VTM_CHANGELOG=[
   ]}
 ];
 const VTM_ROADMAP=[
-  'Estatísticas: A receber e mais vendidos',
+  'Estatísticas: painel de A receber e mais vendidos',
   'Geradores 3D',
   'Otimizador de Projetos',
   'Vitrine pública',
@@ -4739,6 +4800,7 @@ function renderTasks(){
     const lbl=daysLeft<0?'ATRASADO':daysLeft===0?'HOJE':daysLeft+'d';
     const actions = withActions ? `<div class="task-actions">
         <button class="btn btn-ghost" onclick="openProgresso(${t.id})" title="Atualizar progresso">📊</button>
+        ${_restante(t)>0?`<button class="btn btn-ghost" onclick="abrirPagamento(${t.id})" title="Registrar pagamento">💵</button>`:''}
         <button class="btn btn-success" onclick="finishTask(${t.id})" title="Finalizar">✅</button>
         <button class="btn btn-ghost" onclick="abrirEdicaoTarefa(${t.id})" title="Editar">✏️</button>
         <button class="btn btn-danger" onclick="confirmarExclusaoTarefa(${t.id})" title="Excluir">🗑️</button>
@@ -4750,6 +4812,7 @@ function renderTasks(){
           <div class="task-meta">${_matLabel(t)} · ${t.weight}g · ${t.progress}% concluído${t.obs?' · '+t.obs:''}</div>
           <div class="print-progress" style="margin-top:6px;width:160px"><div class="print-progress-bar" style="width:${t.progress}%"></div></div>
         </div>
+        ${_pagoTag(t)}
         <span class="task-deadline ${urg}">${lbl}</span>
         ${actions}
       </div>`;
@@ -4763,8 +4826,11 @@ function renderTasks(){
     ?`<div class="empty-state"><div class="empty-state-icon">🖨️</div><div class="empty-state-text">Nenhuma tarefa em andamento.<br>Clique em "+ Nova Tarefa" para começar.</div></div>`
     :tasks.map(t=>taskRow(t,false)).join('');
 
+  const totRec=_totalReceber();
+  const nRec=[...tasks,...finalizadas].filter(x=>_restante(x)>0).length;
+  const resumoRec=totRec>0?`<div style="padding:12px 0 4px;font-size:12px;color:var(--text-secondary)">💵 A receber: <strong style="color:var(--text-primary)">${fmt(totRec)}</strong> em ${nRec} tarefa${nRec>1?'s':''}</div>`:'';
   const andEl=document.getElementById('andamento-list');
-  if(andEl)andEl.innerHTML=html;
+  if(andEl)andEl.innerHTML=resumoRec+html;
   const dashEl=document.getElementById('dashboard-tasks');
   if(dashEl)dashEl.innerHTML=dashHtml;
 
@@ -4784,8 +4850,10 @@ function renderFinalizadas(){
         <div class="task-status done">✅</div>
         <div class="task-info"><div class="task-name">${t.name} — ${t.client}</div><div class="task-meta">${_matLabel(t)} · ${t.weight}g · Entregue ${t.deliveredAt}</div></div>
         <span class="task-deadline ok" style="margin-right:8px">${fmt(t.valor||0)}</span>
+        ${_pagoTag(t)}
         <span class="task-deadline ok">ENTREGUE</span>
         <div class="task-actions">
+          ${_restante(t)>0?`<button class="btn btn-ghost" onclick="abrirPagamento(${t.id})" title="Registrar pagamento">💵</button>`:''}
           <button class="btn btn-danger" onclick="removerFinalizada(${t.id})" title="Excluir do histórico">🗑️</button>
         </div>
       </div>`).join('');
@@ -4901,10 +4969,84 @@ function consumirEstoqueMateriais(t){
   return {ok,semEstoque};
 }
 
+// ===================== TAREFA ↔ CLIENTE ↔ FINANCEIRO =====================
+// A tarefa é o ponto de entrada: cria/vincula o cliente no funil e guarda quanto foi pago (t.pago).
+// A receita só entra no Financeiro quando um pagamento é registrado (transação com tarefaId).
+function _norm(s){return String(s||'').trim().toLowerCase();}
+function _hojeISO(){return new Date().toISOString().slice(0,10);}
+function _restante(t){return Math.max(0,parseFloat(((t.valor||0)-(t.pago||0)).toFixed(2)));}
+function _totalReceber(){return [...tasks,...finalizadas].reduce((s,t)=>s+_restante(t),0);}
+function _achaTarefa(id){return tasks.find(x=>x.id===id)||finalizadas.find(x=>x.id===id);}
+function _pagoTag(t){
+  const v=t.valor||0,p=t.pago||0;
+  if(v<=0)return '';
+  if(p>=v)return '<span class="task-deadline ok" style="margin-right:8px">💵 PAGO</span>';
+  if(p>0)return '<span class="task-deadline normal" style="margin-right:8px">💵 Falta '+fmt(v-p)+'</span>';
+  return '<span class="task-deadline urgent" style="margin-right:8px">💵 A receber '+fmt(v)+'</span>';
+}
+function atualizarDatalistClientes(){
+  const dl=document.getElementById('clientes-dl');if(!dl)return;
+  const nomes=[...new Set(clientes.filter(c=>c.estagio!=='perdido').map(c=>c.nome))];
+  dl.innerHTML=nomes.map(n=>'<option value="'+String(n).replace(/"/g,'&quot;')+'">').join('');
+}
+// Acha (ou cria) o cliente no funil para uma tarefa. Retorna [cliente, foiCriado].
+function _clienteParaTarefa(nome,valor,obs,preId){
+  let c=preId?clientes.find(x=>x.id===preId):null;
+  if(!c)c=clientes.find(x=>_norm(x.nome)===_norm(nome)&&x.estagio!=='entregue'&&x.estagio!=='perdido');
+  if(c){
+    const antesDaProducao=['contato','orcamento','vendido'].includes(c.estagio);
+    if(antesDaProducao)c.estagio='producao';
+    if(valor>0&&(antesDaProducao||!c.valor))c.valor=valor;
+    if(obs&&!c.obs)c.obs=obs;
+    c.pedidoCriado=true;
+    return [c,false];
+  }
+  c={id:nextClienteId++,nome,contato:'',estagio:'producao',valor:valor||0,origem:'',obs:obs||'',pedidoCriado:true};
+  clientes.push(c);
+  return [c,true];
+}
+// Mantém o cliente do funil em sincronia quando a tarefa é editada.
+function _sincronizarClienteTarefa(t){
+  const nome=(t.client||'').trim();
+  if(!nome||_norm(nome)==='cliente')return;
+  let c=t.clienteId?clientes.find(x=>x.id===t.clienteId):null;
+  const outras=[...tasks,...finalizadas].filter(x=>t.clienteId&&x.clienteId===t.clienteId&&x.id!==t.id).length;
+  if(c&&_norm(c.nome)!==_norm(nome)){
+    const existente=clientes.find(x=>x!==c&&_norm(x.nome)===_norm(nome));
+    if(!existente&&outras===0)c.nome=nome; else c=null;
+  }
+  if(!c){const r=_clienteParaTarefa(nome,t.valor,t.obs);c=r[0];t.clienteId=c.id;}
+  else if(outras===0){c.valor=t.valor||0;if(t.obs&&!c.obs)c.obs=t.obs;}
+  renderClientes();
+}
+function registrarPagamento(t,valor,data){
+  t.pago=parseFloat(((t.pago||0)+valor).toFixed(2));
+  transacoes.unshift({id:nextTxId++,tipo:'entrada',desc:'Pedido — '+t.name+' — '+t.client,valor,data:data||_hojeISO(),cat:'Venda de peça',tarefaId:t.id,clienteId:t.clienteId});
+}
+let pagTaskId=null;
+function abrirPagamento(id){
+  const t=_achaTarefa(id);if(!t)return;
+  pagTaskId=id;
+  document.getElementById('pag-nome').textContent=t.name+' — '+t.client;
+  document.getElementById('pag-resumo').textContent='Valor '+fmt(t.valor||0)+' · Recebido '+fmt(t.pago||0)+' · Falta '+fmt(_restante(t));
+  document.getElementById('pag-valor').value=_restante(t).toFixed(2);
+  document.getElementById('pag-data').value=_hojeISO();
+  openModal('modal-pagamento');
+}
+function confirmarPagamento(){
+  const t=_achaTarefa(pagTaskId);if(!t)return;
+  const v=parseFloat(document.getElementById('pag-valor').value)||0;
+  if(v<=0){showToast('⚠️ Informe um valor válido!','⚠️');return;}
+  registrarPagamento(t,v,document.getElementById('pag-data').value);
+  renderTasks();renderFinanceiro();salvarDB();
+  closeModal('modal-pagamento');
+  showToast(_restante(t)>0?'💵 '+fmt(v)+' recebidos. Falta '+fmt(_restante(t))+'.':'💵 Pagamento completo! '+fmt(v)+' lançados no Financeiro.');
+}
+
 function addTask(){
   const name=document.getElementById('nt-name').value.trim()||'Nova Tarefa';
   const client=document.getElementById('nt-client').value.trim()||'Cliente';
-  const date=document.getElementById('nt-date').value||'2025-04-01';
+  const date=document.getElementById('nt-date').value||_hojeISO();
   const lista=mmCollect('nt');
   if(!lista)return;
   const resumo=_mmResumo(lista);
@@ -4913,13 +5055,25 @@ function addTask(){
   const valor=parseFloat(document.getElementById('nt-valor').value)||0;
   const qtd=Math.max(1,parseInt(document.getElementById('nt-qtd').value)||1);
   const obs=document.getElementById('nt-obs').value.trim();
-  tasks.push({id:nextId++,name,client,material:mat,weight,materiais:lista,qtd,deadline:date,valor,obs,progress:0});
-  renderTasks();
+  const nomeCli=document.getElementById('nt-client').value.trim();
+  const pago=Math.max(0,parseFloat(document.getElementById('nt-pago').value)||0);
+  const preId=parseInt(document.getElementById('nt-clienteId').value)||null;
+  const tarefa={id:nextId++,name,client,material:mat,weight,materiais:lista,qtd,deadline:date,valor,obs,progress:0,pago:0};
+  let cliMsg='';
+  if(nomeCli||preId){
+    const [c,novo]=_clienteParaTarefa(nomeCli||client,valor,obs,preId);
+    tarefa.clienteId=c.id;
+    if(preId)tarefa.client=c.nome;
+    cliMsg=novo?' Cliente adicionado ao funil.':' Cliente movido para Em Produção.';
+  }
+  tasks.push(tarefa);
+  if(pago>0)registrarPagamento(tarefa,pago,_hojeISO());
+  renderTasks();renderClientes();renderFinanceiro();
   salvarDB();
   closeModal('modal-task');
-  ['nt-name','nt-client','nt-date','nt-qtd','nt-valor','nt-obs'].forEach(id=>document.getElementById(id).value='');
+  ['nt-name','nt-client','nt-date','nt-qtd','nt-valor','nt-pago','nt-obs','nt-clienteId'].forEach(id=>document.getElementById(id).value='');
   mmReset('nt');
-  showToast('🖨️ Tarefa "'+name+'" criada com sucesso!');
+  showToast('🖨️ Tarefa "'+name+'" criada!'+cliMsg+(pago>0?' 💵 '+fmt(pago)+' lançados.':''));
 }
 
 function finishTask(id){
@@ -4936,19 +5090,20 @@ function finishTask(id){
   // Se a tarefa veio de um pedido do funil, move o cliente automaticamente para "Entregue"
   if(t.clienteId){
     const c=clientes.find(x=>x.id===t.clienteId);
-    if(c && c.estagio!=='entregue'){
+    const outrasAbertas=tasks.some(x=>x.clienteId===t.clienteId);
+    if(c && c.estagio!=='entregue' && !outrasAbertas){
       c.estagio='entregue';
       renderClientes();
-      showToast('✅ Tarefa concluída! 📦 "'+c.nome+'" movido para Entregue no funil.');
+      showToast('✅ Tarefa concluída! 📦 "'+c.nome+'" movido para Entregue no funil.'+(_restante(t)>0?' 💵 Falta receber '+fmt(_restante(t))+'.':''));
     }
   }
 
   salvarDB();
 
   if(consumo.ok.length){
-    showToast('✅ Tarefa concluída! 📉 '+consumo.ok.map(m=>m.peso+'g de "'+m.nome+'"').join(' + ')+' descontados do estoque.'+(consumo.semEstoque.length?' ⚠️ Sem baixa: '+consumo.semEstoque.join(', ')+'.':''));
+    showToast('✅ Tarefa concluída! 📉 '+consumo.ok.map(m=>m.peso+'g de "'+m.nome+'"').join(' + ')+' descontados do estoque.'+(consumo.semEstoque.length?' ⚠️ Sem baixa: '+consumo.semEstoque.join(', ')+'.':'')+(_restante(t)>0?' 💵 Falta receber '+fmt(_restante(t))+'.':''));
   } else if(!t.clienteId){
-    showToast('✅ Tarefa "'+t.name+'" concluída! (Material não encontrado no estoque)');
+    showToast('✅ Tarefa "'+t.name+'" concluída! (Material não encontrado no estoque)'+(_restante(t)>0?' 💵 Falta receber '+fmt(_restante(t))+'.':''));
   }
 }
 
@@ -5004,6 +5159,7 @@ function salvarEdicaoTarefa(){
   t.qtd=Math.max(1,parseInt(document.getElementById('et-qtd').value)||1);
   t.valor=parseFloat(document.getElementById('et-valor').value)||0;
   t.obs=document.getElementById('et-obs').value.trim();
+  _sincronizarClienteTarefa(t);
   renderTasks();
   salvarDB();
   closeModal('modal-editar-tarefa');
@@ -5015,12 +5171,20 @@ function confirmarExclusaoTarefa(id){
   if(!t)return;
   excluirTarefaId=id;
   document.getElementById('excluir-tarefa-nome').textContent=t.name;
+  const fb=document.getElementById('excluir-tarefa-fin-box');
+  document.getElementById('excluir-tarefa-fin').checked=false;
+  document.getElementById('excluir-tarefa-fin-val').textContent=fmt(t.pago||0);
+  fb.style.display=(t.pago>0)?'flex':'none';
   openModal('modal-excluir-tarefa');
 }
 function excluirTarefaConfirmado(){
   const t=tasks.find(x=>x.id===excluirTarefaId);
   if(!t)return;
   tasks=tasks.filter(x=>x.id!==excluirTarefaId);
+  if(document.getElementById('excluir-tarefa-fin').checked){
+    transacoes=transacoes.filter(x=>x.tarefaId!==t.id);
+    renderFinanceiro();
+  }
   renderTasks();
   salvarDB();
   closeModal('modal-excluir-tarefa');
@@ -5098,45 +5262,16 @@ function onClienteDrop(ev,estagio){
   clienteDragId=null;
 }
 
-// Cria automaticamente a tarefa de produção + lançamento financeiro quando um cliente é marcado como "Vendido".
+// Ao marcar o cliente como "Vendido", abre a Nova Tarefa já preenchida (sem digitar de novo).
 function criarPedidoAutomatico(c){
-  if(c.pedidoCriado) return; // evita duplicar se o cliente for movido para frente/trás várias vezes
-  c.pedidoCriado=true;
-
-  const hoje=new Date().toISOString().slice(0,10);
-
-  // 1) Cria a tarefa de produção já vinculada ao cliente
-  const novaTarefa={
-    id:nextId++,
-    name:'Pedido — '+c.nome,
-    client:c.nome,
-    material:'PLA',
-    weight:50,
-    deadline:hoje,
-    valor:c.valor||0,
-    obs:c.obs||'',
-    progress:0,
-    clienteId:c.id
-  };
-  tasks.push(novaTarefa);
-  renderTasks();
-
-  // 2) Cria o lançamento financeiro de receita, já vinculado ao cliente
-  if(c.valor>0){
-    transacoes.unshift({
-      id:nextTxId++,
-      tipo:'entrada',
-      desc:'Pedido — '+c.nome,
-      valor:c.valor,
-      data:hoje,
-      cat:'Venda de peça',
-      clienteId:c.id
-    });
-    renderFinanceiro();
-  }
-
-  salvarDB();
-  showToast('🖨️ Tarefa e lançamento financeiro criados automaticamente para "'+c.nome+'"!');
+  if(c.pedidoCriado)return;
+  openModal('modal-task');
+  document.getElementById('nt-name').value='Pedido — '+c.nome;
+  document.getElementById('nt-client').value=c.nome;
+  document.getElementById('nt-clienteId').value=c.id;
+  if(c.valor>0)document.getElementById('nt-valor').value=c.valor;
+  document.getElementById('nt-obs').value=c.obs||'';
+  showToast('💰 "'+c.nome+'" vendido! Complete os materiais e crie a tarefa.');
 }
 
 let editClienteId=null;
@@ -5577,7 +5712,13 @@ function addTransacao(){
 }
 
 function removerTx(id){
+  const tx=transacoes.find(t=>t.id===id);
+  if(tx&&tx.tarefaId&&tx.tipo==='entrada'){
+    const tf=_achaTarefa(tx.tarefaId);
+    if(tf)tf.pago=Math.max(0,parseFloat(((tf.pago||0)-tx.valor).toFixed(2)));
+  }
   transacoes=transacoes.filter(t=>t.id!==id);
+  renderTasks();
   renderFinanceiro();
   salvarDB();
   showToast('🗑️ Transação removida.','🗑️');
@@ -5616,9 +5757,14 @@ function salvarEdicaoTx(){
   const valor=parseFloat(document.getElementById('et-tx-valor').value)||0;
   if(!desc){showToast('⚠️ Informe a descrição!','⚠️');return;}
   if(valor<=0){showToast('⚠️ Informe um valor válido!','⚠️');return;}
+  const contribAntes=(t.tipo==='entrada')?t.valor:0;
   t.tipo=tipoEl?tipoEl.value:t.tipo;
   t.desc=desc;
   t.valor=valor;
+  if(t.tarefaId){
+    const tf=_achaTarefa(t.tarefaId);
+    if(tf){tf.pago=Math.max(0,parseFloat(((tf.pago||0)-contribAntes+(t.tipo==='entrada'?valor:0)).toFixed(2)));renderTasks();}
+  }
   t.data=document.getElementById('et-tx-data').value||t.data;
   t.cat=document.getElementById('et-tx-categoria').value;
   renderFinanceiro();

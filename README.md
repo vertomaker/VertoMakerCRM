@@ -35,6 +35,13 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.5.0 — 04/12/2026
+- Cadastro único na tarefa: o cliente novo entra no funil (Em Produção) e o cliente existente é reaproveitado, com busca por nome
+- Pagamentos na tarefa (campo "Já recebi" e botão 💵, total ou parcial); a receita só entra no Financeiro quando o pagamento é registrado
+- Editar a tarefa atualiza o cliente do funil; marcar "Vendido" abre a Nova Tarefa já preenchida
+- Resumo "A receber" na lista de tarefas; ao excluir a tarefa é possível apagar também os lançamentos
+- Tarefas antigas são migradas: finalizadas contam como já recebidas
+
 ### v1.4.0 — 26/11/2026
 - Cortador 3D: limpeza da malha na importação, corte livre por pontos com encaixes (pino, degrau, chave, eixo da perna) e mensagens de erro mais claras
 - Área 3D do Cortador fixa ao rolar o painel
@@ -50,7 +57,7 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Em breve
 
-- Estatísticas: A receber e mais vendidos
+- Estatísticas: painel de A receber e mais vendidos
 - Geradores 3D
 - Otimizador de Projetos
 - Vitrine pública
