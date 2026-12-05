@@ -4170,8 +4170,12 @@ let tab='lito',cur=null,img=null,qrLib=null,V3=null;
 const lin=(n,L)=>Array.from({length:n+1},(_,i)=>i*L/n);
 // ---- malha: grade retangular com alturas B (base) e H (topo) por célula; H<=B = vazio
 function buildMesh(g){
-  const nx=g.xs.length-1,ny=g.ys.length-1,o=[];
-  const q=(a,b,c,d)=>o.push(...a,...b,...c,...a,...c,...d);
+  const nx=g.xs.length-1,ny=g.ys.length-1,o=[],W=g.warp;
+  const q=(a,b,c,d)=>{
+    if(W){const A=W(a[0],a[1]),B=W(b[0],b[1]),C=W(c[0],c[1]),D=W(d[0],d[1]),
+      cr=(p,q2,r)=>(q2[0]-p[0])*(r[1]-p[1])-(q2[1]-p[1])*(r[0]-p[0]);
+      if(cr(A,B,C)*cr(A,C,D)<=0){o.push(...a,...b,...d,...b,...c,...d);return;}}
+    o.push(...a,...b,...c,...a,...c,...d);};
   const sp=(i,j)=>{if(i<0||j<0||i>=nx||j>=ny)return[];const k=j*nx+i;if(g.S)return g.S[k]||[];return g.H[k]>g.B[k]+1e-9?[[g.B[k],g.H[k]]]:[];};
   const sub=(b,h,nb)=>{let r=[[b,h]];for(const[b0,h0]of nb){const n=[];for(const[x,y]of r){if(h0<=x||b0>=y){n.push([x,y]);continue;}if(b0>x)n.push([x,b0]);if(h0<y)n.push([h0,y]);}r=n;}return r.filter(t=>t[1]-t[0]>1e-9);};
   // níveis de altura em cada canto vertical: as paredes se dividem neles, sem junções em T
@@ -4196,6 +4200,7 @@ function buildMesh(g){
       for(const[z0,z1]of sub(b,h,nD))wall(x0,y0,x1,y0,z0,z1,i,j,i+1,j);
     }
   }
+  if(W)for(let k=0;k<o.length;k+=3){const p=W(o[k],o[k+1]);o[k]=p[0];o[k+1]=p[1];}
   return Float32Array.from(o);
 }
 // superfície suave por vértice (litofania): bem menos triângulos e sem degraus
@@ -4321,8 +4326,7 @@ function genQR(){
 }
 function axis(L,wall,r,n,t){
   const s=new Set([0,L,wall,L-wall]),f=v=>+v.toFixed(3);
-  const add=(a,ra)=>{if(ra>0){for(let v=a;v<=a+ra+1e-9;v+=0.4){s.add(f(v));s.add(f(L-v));}s.add(f(a+ra));s.add(f(L-a-ra));}};
-  add(0,r);add(wall,Math.max(0,r-wall));
+  if(r>0){const N=16;for(let k=0;k<=N;k++){const v=r*k/N;s.add(f(v));s.add(f(L-v));}}
   const c=(L-2*wall-(n-1)*t)/n;for(let k=1;k<n;k++){s.add(f(wall+k*c+(k-1)*t));s.add(f(wall+k*c+k*t));}
   return[...s].sort((a,b)=>a-b).filter((v,i,a)=>!i||v-a[i-1]>0.02);
 }
@@ -4333,7 +4337,13 @@ function grid(xs,ys,fn){
     S[k]=sp;if(sp.length){B[k]=sp[0][0];H[k]=sp[sp.length-1][1];}}
   return{xs,ys,S,B,H};
 }
-const shiftX=(g,d)=>({...g,xs:g.xs.map(v=>v+d)});
+const shiftX=(g,d)=>{const w=g.warp;return{...g,xs:g.xs.map(v=>v+d),warp:w?((x,y)=>{const p=w(x-d,y);return[p[0]+d,p[1]];}):undefined};};
+// cantos redondos suaves: a grade é montada com cantos retos e cada vértice é empurrado para o arco (quadrado -> disco)
+const rwarp=(W,D,r)=>r>0?((x,y)=>{
+  if(!((x<r||x>W-r)&&(y<r||y>D-r)))return[x,y];
+  const cx=x<r?r:W-r,cy=y<r?r:D-r,dx=x-cx,dy=y-cy,e=Math.hypot(dx,dy);
+  if(e<1e-12)return[x,y];const k=Math.max(Math.abs(dx),Math.abs(dy))/e;return[cx+dx*k,cy+dy*k];
+}):null;
 function genCaixa(){
   const W=num('c-w'),D=num('c-d'),Hh=num('c-h'),wl=num('c-wall'),fl=num('c-fl'),nxd=Math.max(0,Math.round(num('c-nx')))+1,nyd=Math.max(0,Math.round(num('c-ny')))+1,t=num('c-t'),pct=num('c-pct')/100;
   const tipo=$('c-tipo').value,tol=num('c-tol'),tl=num('c-lt'),dedo=$('c-dedo').checked,pin=num('c-pin');
@@ -4350,8 +4360,7 @@ function genCaixa(){
   const knuckle=(Y,web,zc)=>{const dy=Y-yc,q=ro*ro-dy*dy;if(q<=0)return[];const sq=Math.sqrt(q),lo=Y<yc?web:zc-sq,top=zc+sq;
     if(Math.abs(dy)<rh){const sh=Math.sqrt(rh*rh-dy*dy);return[[lo,zc-sh],[zc+sh,top]];}return[[lo,top]];};
   const body=(X,Y)=>{
-    if(!inRR(X,Y,W,D,r))return[];
-    const cav=X>wl&&X<W-wl&&Y>wl&&Y<D-wl&&inRR(X-wl,Y-wl,W-2*wl,D-2*wl,Math.max(0,r-wl));
+    const cav=X>wl&&X<W-wl&&Y>wl&&Y<D-wl;
     let h=!cav?Hh:(onDiv(X,cx,nxd)||onDiv(Y,cy,nyd))?fl+(Hh-fl)*pct:fl;
     if(cav&&h>fl&&tipo==='slide')h=Math.min(h,zg0-0.3);
     if(tipo==='slide'&&!cav){
@@ -4370,18 +4379,18 @@ function genCaixa(){
   const box=grid(xs,ys,(X,Y)=>{
     if(tipo==='hinge'&&Y>D){const k=seg(X);return(k>=0&&k%2===0)?knuckle(Y,Hh-1.6,Hh+ro):[];}
     return body(X,Y);});
+  const wp=rwarp(W,D,r);box.warp=wp;
   const parts=[{g:box,color:col('k1','#4f8cff'),name:'caixa'}];let lid=null;
   const lc=col('k2','#ffd166');
   if(tipo==='encaixe'){
     const a=wl+tol,lw=1.2,lh=3,tp=Math.max(tl,1.6),lx=uniq([...axis(W,a,r,1,0),a+lw,W-a-lw]),ly=uniq([...axis(D,a,r,1,0),a+lw,D-a-lw]);
-    const add=(L,v)=>{const rr=Math.max(0,r-v);const o=[];for(let q=v;q<=v+rr+1e-9;q+=0.4){o.push(q,L-q);}return o;};
     // a aba não pode bater nas divisórias: abre um recorte nela onde cruzam as divisórias
     const notch=$('c-recdiv').checked&&(nxd>1||nyd>1)&&(fl+(Hh-fl)*pct>Hh-lh-0.3);
     const dv=(n,c)=>{if(!notch)return[];const o=[];for(let k=1;k<n;k++){const s0=wl+k*c+(k-1)*t;o.push(s0-tol,s0+t+tol);}return o;};
     const near=(v,n,c)=>{for(let k=1;k<n;k++){const s0=wl+k*c+(k-1)*t;if(v>s0-tol&&v<s0+t+tol)return true;}return false;};
-    const LX=uniq([...lx,...add(W,a+lw),...dv(nxd,cx)]),LY=uniq([...ly,...add(D,a+lw),...dv(nyd,cy)]);
-    lid=grid(LX,LY,(X,Y)=>{if(!inRR(X,Y,W,D,r))return[];
-      const out=inRR(X-a,Y-a,W-2*a,D-2*a,Math.max(0,r-a)),inn=inRR(X-a-lw,Y-a-lw,W-2*a-2*lw,D-2*a-2*lw,Math.max(0,r-a-lw));
+    const LX=uniq([...lx,...dv(nxd,cx)]),LY=uniq([...ly,...dv(nyd,cy)]);
+    lid=grid(LX,LY,(X,Y)=>{
+      const out=X>a&&X<W-a&&Y>a&&Y<D-a,inn=X>a+lw&&X<W-a-lw&&Y>a+lw&&Y<D-a-lw;
       return[[0,out&&!inn&&!(notch&&(near(X,nxd,cx)||near(Y,nyd,cy)))?tp+lh:tp]];});
     lid.lh=lh;
   }else if(tipo==='slide'){
@@ -4389,9 +4398,10 @@ function genCaixa(){
     lid=grid(uniq([0,x0,W/2-6,W/2+6,x1,W]),uniq([0,3,y1,D]),(X,Y)=>(X>x0&&X<x1&&Y<y1)?[[0,(Y<3&&Math.abs(X-W/2)<6)?tl+1.5:tl]]:[]);
   }else if(tipo==='hinge'){
     lid=grid(xs,ys,(X,Y)=>{
-      if(Y<=D)return inRR(X,Y,W,D,0)?[[0,tl]]:[];
+      if(Y<=D)return[[0,tl]];
       const k=seg(X);return(k>=0&&k%2===1)?knuckle(Y,0,ro):[];});
   }
+  if(lid&&wp)lid.warp=wp;
   if(lid)parts.push({g:shiftX(lid,W+12),color:lc,name:'tampa'});
   return{g:box,name:'caixa-'+tipo,concat:true,parts};
 }
@@ -5056,7 +5066,11 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.6.4',data:'05 DEZ 2026',titulo:'Caixa: divisórias a gosto',novo:true,itens:[
+  {v:'1.6.5',data:'05 DEZ 2026',titulo:'Caixa: cantos arredondados lisos',novo:true,itens:[
+    'Os cantos arredondados da caixa e da tampa deixaram de ser escadinha: a malha agora segue o arco de verdade, com 16 divisões por canto',
+    'O volume da caixa bate com o cálculo teórico e a malha continua fechada, sem arestas soltas'
+  ]},
+  {v:'1.6.4',data:'05 DEZ 2026',titulo:'Caixa: divisórias a gosto',itens:[
     'Os campos de divisórias agora são a quantidade de divisórias em X e em Y; 0 gera caixa sem divisória',
     'Tampa de encaixe: opção para desligar o recorte da aba; ele também some sozinho quando as divisórias ficam baixas'
   ]},
