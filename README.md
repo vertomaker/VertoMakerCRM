@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.6.3 — 05/12/2026
+- Correção na caixa com tampa de encaixe: a aba da tampa agora tem recortes onde cruza as divisórias, e a tampa fecha com as divisórias na altura total
+
 ### v1.6.2 — 05/12/2026
 - Geradores 3D: caixa organizadora com tampa de encaixe, deslizante (trilhos) ou dobradiça com pino, tampa colorida ao lado da caixa, recorte para o dedo; malhas sem junções abertas e litofania com superfície suave
 

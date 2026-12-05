@@ -4375,10 +4375,14 @@ function genCaixa(){
   if(tipo==='encaixe'){
     const a=wl+tol,lw=1.2,lh=3,tp=Math.max(tl,1.6),lx=uniq([...axis(W,a,r,1,0),a+lw,W-a-lw]),ly=uniq([...axis(D,a,r,1,0),a+lw,D-a-lw]);
     const add=(L,v)=>{const rr=Math.max(0,r-v);const o=[];for(let q=v;q<=v+rr+1e-9;q+=0.4){o.push(q,L-q);}return o;};
-    const LX=uniq([...lx,...add(W,a+lw)]),LY=uniq([...ly,...add(D,a+lw)]);
+    // a aba não pode bater nas divisórias: abre um recorte nela onde cruzam as divisórias
+    const dv=(n,c)=>{const o=[];for(let k=1;k<n;k++){const s0=wl+k*c+(k-1)*t;o.push(s0-tol,s0+t+tol);}return o;};
+    const near=(v,n,c)=>{for(let k=1;k<n;k++){const s0=wl+k*c+(k-1)*t;if(v>s0-tol&&v<s0+t+tol)return true;}return false;};
+    const LX=uniq([...lx,...add(W,a+lw),...dv(nxd,cx)]),LY=uniq([...ly,...add(D,a+lw),...dv(nyd,cy)]);
     lid=grid(LX,LY,(X,Y)=>{if(!inRR(X,Y,W,D,r))return[];
       const out=inRR(X-a,Y-a,W-2*a,D-2*a,Math.max(0,r-a)),inn=inRR(X-a-lw,Y-a-lw,W-2*a-2*lw,D-2*a-2*lw,Math.max(0,r-a-lw));
-      return[[0,out&&!inn?tp+lh:tp]];});
+      return[[0,out&&!inn&&!near(X,nxd,cx)&&!near(Y,nyd,cy)?tp+lh:tp]];});
+    lid.lh=lh;
   }else if(tipo==='slide'){
     const x0=wl-dg+tol/2,x1=W-wl+dg-tol/2,y1=D-wl-tol;
     lid=grid(uniq([0,x0,W/2-6,W/2+6,x1,W]),uniq([0,3,y1,D]),(X,Y)=>(X>x0&&X<x1&&Y<y1)?[[0,(Y<3&&Math.abs(X-W/2)<6)?tl+1.5:tl]]:[]);
@@ -5051,7 +5055,10 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.6.2',data:'05 DEZ 2026',titulo:'Caixa com tampa e abertura',novo:true,itens:[
+  {v:'1.6.3',data:'05 DEZ 2026',titulo:'Correção: tampa de encaixe com divisórias',novo:true,itens:[
+    'A aba da tampa de encaixe ganhou recortes onde cruza as divisórias, então a tampa fecha com divisórias na altura total'
+  ]},
+  {v:'1.6.2',data:'05 DEZ 2026',titulo:'Caixa com tampa e abertura',itens:[
     'Caixa organizadora com 3 tipos de tampa: encaixe por pressão, deslizante com trilhos e dobradiça com pino (filamento 1,75 mm)',
     'Tampa gerada ao lado da caixa, com cor própria, no mesmo arquivo 3MF; recorte para o dedo e folga ajustável',
     'Novos modelos prontos: caixa de cartas deslizante, joalheria com dobradiça e caixa com tampa de encaixe',
