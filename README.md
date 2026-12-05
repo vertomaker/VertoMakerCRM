@@ -35,6 +35,12 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.7.0 — 05/12/2026
+- Geradores 3D: novo **Chaveiro com Logo** (PNG, JPG ou SVG, base no contorno ou lisa, furo em qualquer lado, 2 cores) e novo **Nome sobre a Inicial** (nome sobre letra grande, fontes e cores próprias, 3 camadas); mais fontes no Chaveiro
+
+### v1.6.7 — 05/12/2026
+- Geradores 3D: a Litofania foi removida; ficam Chaveiro/Placa, QR Code 3D e Caixa organizadora
+
 ### v1.6.6 — 05/12/2026
 - Chaveiro/placa com texto: cantos arredondados, furo, contorno nas letras e as próprias letras com bordas lisas (suavização do contorno), no 3D, no STL e no 3MF
 
@@ -91,7 +97,7 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Em breve
 
-- Geradores 3D: furo no QR Code, formas extras no chaveiro, vários nomes de uma vez e caixas redondas
+- Geradores 3D: borracha para limpar logos, letra caixa/luminária, placa de mesa com profissão, porta-retrato e cofre com texto, furo no QR Code e caixas redondas
 - Otimizador de Projetos
 - Vitrine pública
 - Paint
