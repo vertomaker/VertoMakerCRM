@@ -4335,7 +4335,7 @@ function grid(xs,ys,fn){
 }
 const shiftX=(g,d)=>({...g,xs:g.xs.map(v=>v+d)});
 function genCaixa(){
-  const W=num('c-w'),D=num('c-d'),Hh=num('c-h'),wl=num('c-wall'),fl=num('c-fl'),nxd=Math.max(1,Math.round(num('c-nx'))),nyd=Math.max(1,Math.round(num('c-ny'))),t=num('c-t'),pct=num('c-pct')/100;
+  const W=num('c-w'),D=num('c-d'),Hh=num('c-h'),wl=num('c-wall'),fl=num('c-fl'),nxd=Math.max(0,Math.round(num('c-nx')))+1,nyd=Math.max(0,Math.round(num('c-ny')))+1,t=num('c-t'),pct=num('c-pct')/100;
   const tipo=$('c-tipo').value,tol=num('c-tol'),tl=num('c-lt'),dedo=$('c-dedo').checked,pin=num('c-pin');
   let r=(tipo==='slide'||tipo==='hinge')?0:Math.min(num('c-r'),W/2,D/2);
   if(W<=2*wl+5||D<=2*wl+5||Hh<=fl+2)throw new Error('Medidas incompatíveis: parede/fundo grandes demais.');
@@ -4376,12 +4376,13 @@ function genCaixa(){
     const a=wl+tol,lw=1.2,lh=3,tp=Math.max(tl,1.6),lx=uniq([...axis(W,a,r,1,0),a+lw,W-a-lw]),ly=uniq([...axis(D,a,r,1,0),a+lw,D-a-lw]);
     const add=(L,v)=>{const rr=Math.max(0,r-v);const o=[];for(let q=v;q<=v+rr+1e-9;q+=0.4){o.push(q,L-q);}return o;};
     // a aba não pode bater nas divisórias: abre um recorte nela onde cruzam as divisórias
-    const dv=(n,c)=>{const o=[];for(let k=1;k<n;k++){const s0=wl+k*c+(k-1)*t;o.push(s0-tol,s0+t+tol);}return o;};
+    const notch=$('c-recdiv').checked&&(nxd>1||nyd>1)&&(fl+(Hh-fl)*pct>Hh-lh-0.3);
+    const dv=(n,c)=>{if(!notch)return[];const o=[];for(let k=1;k<n;k++){const s0=wl+k*c+(k-1)*t;o.push(s0-tol,s0+t+tol);}return o;};
     const near=(v,n,c)=>{for(let k=1;k<n;k++){const s0=wl+k*c+(k-1)*t;if(v>s0-tol&&v<s0+t+tol)return true;}return false;};
     const LX=uniq([...lx,...add(W,a+lw),...dv(nxd,cx)]),LY=uniq([...ly,...add(D,a+lw),...dv(nyd,cy)]);
     lid=grid(LX,LY,(X,Y)=>{if(!inRR(X,Y,W,D,r))return[];
       const out=inRR(X-a,Y-a,W-2*a,D-2*a,Math.max(0,r-a)),inn=inRR(X-a-lw,Y-a-lw,W-2*a-2*lw,D-2*a-2*lw,Math.max(0,r-a-lw));
-      return[[0,out&&!inn&&!near(X,nxd,cx)&&!near(Y,nyd,cy)?tp+lh:tp]];});
+      return[[0,out&&!inn&&!(notch&&(near(X,nxd,cx)||near(Y,nyd,cy)))?tp+lh:tp]];});
     lid.lh=lh;
   }else if(tipo==='slide'){
     const x0=wl-dg+tol/2,x1=W-wl+dg-tol/2,y1=D-wl-tol;
@@ -4461,16 +4462,16 @@ const PANEL={
     <div class="ger-dica">Para ler bem, use base clara e QR escuro. O arquivo 3MF já traz as duas cores.</div>`,
   caixa:()=>`${sec('Medidas',fld('c-w','Largura X (mm)',100)+fld('c-d','Profundidade Y (mm)',70)+fld('c-h','Altura (mm)',30))}
     ${sec('Paredes',fld('c-wall','Parede (mm)',2.4)+fld('c-fl','Fundo (mm)',1.6)+fld('c-r','Raio dos cantos (mm)',6))}
-    ${sec('Divisórias',fld('c-nx','Divisões em X',2)+fld('c-ny','Divisões em Y',1)+fld('c-t','Espessura (mm)',1.2)+fld('c-pct','Altura (%)',100))}
+    ${sec('Divisórias',fld('c-nx','Divisórias no sentido X (0 = nenhuma)',1)+fld('c-ny','Divisórias no sentido Y (0 = nenhuma)',0)+fld('c-t','Espessura (mm)',1.2)+fld('c-pct','Altura (%)',100))}
     ${sec('Tampa e abertura',`<label class="ger-f"><span>Tipo de tampa</span><select class="form-input" id="c-tipo" onchange="VGer.gen()"><option value="encaixe" selected>Encaixe (pressão)</option><option value="slide">Deslizante (trilhos)</option><option value="hinge">Dobradiça com pino</option><option value="nenhuma">Sem tampa</option></select></label>`+fld('c-tol','Folga (mm)',0.25)+fld('c-lt','Espessura da tampa (mm)',2)+fld('c-pin','Pino da dobradiça (mm)',2))}
-    ${chk('c-dedo','Recorte para o dedo (encaixe e dobradiça)',true)}
+    ${chk('c-dedo','Recorte para o dedo (encaixe e dobradiça)',true)}${chk('c-recdiv','Tampa de encaixe: recortar a aba onde cruza as divisórias (desligue se baixar as divisórias)',true)}
     ${sec('Cores',clr('k1','Caixa','#4f8cff')+clr('k2','Tampa','#ffd166'))}
     <div class="ger-dica">A tampa sai ao lado da caixa, pronta para imprimir. <b>Deslizante</b> e <b>dobradiça</b> usam cantos retos. Na dobradiça, passe um pedaço de filamento 1,75 mm como pino (use 2,0 no campo). Se a dobradiça pedir, ative suportes só nos cilindros.</div>`
 };
 const PRESETS={
   texto:[{n:'Nome com contorno',v:{'t-cant':'c','t-pad':2.5,'t-base':2,'t-rel':1,'k1':'#e63946','k2':'#ffffff'}},{n:'Placa de porta',v:{'t-cant':'3','t-pad':5,'t-base':2.4,'t-rel':1.2,'t-fs':16,'k1':'#1d3557','k2':'#f1faee'}},{n:'Pílula clean',v:{'t-cant':'0','t-pad':3,'t-base':2,'t-rel':0.8,'k1':'#f4d35e','k2':'#222222'}}],
   qr:[{n:'Instagram / link',v:{'q-w':45,'q-qz':2}},{n:'Cartão grande',v:{'q-w':70,'q-qz':3}}],
-  caixa:[{n:'Caixa com tampa de encaixe',v:{'c-w':100,'c-d':70,'c-h':35,'c-nx':2,'c-ny':1,'c-tipo':'encaixe','c-r':6}},{n:'Caixa de cartas (deslizante)',v:{'c-w':70,'c-d':95,'c-h':30,'c-nx':1,'c-ny':1,'c-tipo':'slide','c-wall':2.4}},{n:'Joalheria com dobradiça',v:{'c-w':80,'c-d':60,'c-h':30,'c-nx':1,'c-ny':1,'c-tipo':'hinge'}},{n:'Gaveta 3×2 sem tampa',v:{'c-w':150,'c-d':100,'c-h':35,'c-nx':3,'c-ny':2,'c-tipo':'nenhuma','c-r':6}}],lito:[]
+  caixa:[{n:'Caixa com tampa de encaixe',v:{'c-w':100,'c-d':70,'c-h':35,'c-nx':1,'c-ny':0,'c-tipo':'encaixe','c-r':6}},{n:'Caixa de cartas (deslizante)',v:{'c-w':70,'c-d':95,'c-h':30,'c-nx':0,'c-ny':0,'c-tipo':'slide','c-wall':2.4}},{n:'Joalheria com dobradiça',v:{'c-w':80,'c-d':60,'c-h':30,'c-nx':0,'c-ny':0,'c-tipo':'hinge'}},{n:'Gaveta 3×2 sem tampa',v:{'c-w':150,'c-d':100,'c-h':35,'c-nx':2,'c-ny':1,'c-tipo':'nenhuma','c-r':6}}],lito:[]
 };
 const TIT={lito:'🖼️ Litofania',texto:'🔤 Chaveiro / Placa',qr:'▦ QR Code',caixa:'📦 Caixa organizadora'};
 function home(){$('ger-home').style.display='';$('ger-work').style.display='none';}
@@ -5055,7 +5056,11 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.6.3',data:'05 DEZ 2026',titulo:'Correção: tampa de encaixe com divisórias',novo:true,itens:[
+  {v:'1.6.4',data:'05 DEZ 2026',titulo:'Caixa: divisórias a gosto',novo:true,itens:[
+    'Os campos de divisórias agora são a quantidade de divisórias em X e em Y; 0 gera caixa sem divisória',
+    'Tampa de encaixe: opção para desligar o recorte da aba; ele também some sozinho quando as divisórias ficam baixas'
+  ]},
+  {v:'1.6.3',data:'05 DEZ 2026',titulo:'Correção: tampa de encaixe com divisórias',itens:[
     'A aba da tampa de encaixe ganhou recortes onde cruza as divisórias, então a tampa fecha com divisórias na altura total'
   ]},
   {v:'1.6.2',data:'05 DEZ 2026',titulo:'Caixa com tampa e abertura',itens:[
