@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.7.2 — 05/12/2026
+- Geradores 3D: trocar a cor no seletor não refaz mais o modelo (só pinta as peças na tela), e os campos numéricos esperam um instante antes de recalcular, o que elimina o lag ao arrastar
+
 ### v1.7.1 — 05/12/2026
 - Correção no Chaveiro com Logo e no Nome sobre a Inicial: a base em volta do furo não é mais cortada reta; o furo fica encostado na ponta do logo, com argola redonda inteira
 

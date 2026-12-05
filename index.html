@@ -4507,9 +4507,9 @@ async function show3d(parts){
 function fit(){if(!V3)return;const w=$('ger-3d').clientWidth||360;V3.r.setSize(w,Math.min(460,Math.max(300,w*0.8)),false);V3.cam.aspect=w/Math.min(460,Math.max(300,w*0.8));V3.cam.updateProjectionMatrix();V3.upd();}
 
 // ---- interface
-const fld=(id,lb,v,ex)=>`<label class="ger-f"><span>${lb}</span><input class="form-input" id="${id}" value="${v}" ${ex||'type="number" step="any"'} oninput="VGer.gen()"></label>`;
+const fld=(id,lb,v,ex)=>`<label class="ger-f"><span>${lb}</span><input class="form-input" id="${id}" value="${v}" ${ex||'type="number" step="any"'} oninput="VGer.genD()"></label>`;
 const chk=(id,lb,on)=>`<label class="ger-f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="${id}" ${on?'checked':''} onchange="VGer.gen()"><span>${lb}</span></label>`;
-const clr=(id,lb,v)=>`<label class="ger-f"><span>${lb}</span><input type="color" id="${id}" value="${v}" oninput="VGer.gen()" style="width:100%;height:36px;border:1px solid var(--border);border-radius:8px;background:none;padding:2px"></label>`;
+const clr=(id,lb,v)=>`<label class="ger-f"><span>${lb}</span><input type="color" id="${id}" value="${v}" oninput="VGer.cor()" style="width:100%;height:36px;border:1px solid var(--border);border-radius:8px;background:none;padding:2px"></label>`;
 const sel=(id,lb,opts)=>`<label class="ger-f"><span>${lb}</span><select class="form-input" id="${id}" onchange="VGer.gen()">${opts}</select></label>`;
 const sec=(t,h)=>`<div class="ger-sec">${t}</div><div class="ger-grid">${h}</div>`;
 const PANEL={
@@ -4558,12 +4558,19 @@ async function gen(){
     if(tab==='qr')await loadQR();
     const r={texto:genTexto,logo:genLogo,inicial:genInicial,qr:genQR,caixa:genCaixa}[tab]();
     r.parts.forEach(p=>p.mesh=p.vm?p.vm():buildMesh(p.g));r.mesh=r.concat?Float32Array.from(r.parts.flatMap(p=>Array.from(p.mesh))):(r.parts[0].vm?r.parts[0].mesh:buildMesh(r.g));cur=r;
+    {const ids=['k1','k2','k3'].filter(k=>$(k));let amb=false;
+      r.parts.forEach(p=>{const m=ids.filter(k=>($(k).value||'').toLowerCase()===(p.color||'').toLowerCase());if(m.length===1)p.ck=m[0];else amb=true;});r.ambCor=amb;}
     const tri=r.mesh.length/9,W=r.g.xs[r.g.xs.length-1],D=r.g.ys[r.g.ys.length-1],hh=r.g.H.reduce((m,v)=>v>m?v:m,0);
     info.textContent=`${W.toFixed(1)} × ${D.toFixed(1)} × ${hh.toFixed(1)} mm · ${(tri/1000).toFixed(0)} mil triângulos${r.aviso?' · '+r.aviso:''}`;
     $('ger-dl').innerHTML=`<button class="btn btn-primary" onclick="VGer.baixar('3mf')">⬇️ 3MF${r.parts.length>1?' colorido':''}</button><button class="btn btn-ghost" onclick="VGer.baixar('stl')">⬇️ STL único</button>`+(r.parts.length>1?`<button class="btn btn-ghost" onclick="VGer.baixar('partes')">⬇️ STL por cor</button>`:'');
     await show3d(r.parts);
   }catch(e){info.textContent='⚠️ '+e.message;$('ger-dl').innerHTML='';}
 }
+let tG=null;
+function genD(){clearTimeout(tG);tG=setTimeout(gen,250);}
+// trocar cor não refaz a geometria: só pinta as peças que já estão na tela
+function cor(){if(!cur||cur.ambCor||!V3||!V3.grp){genD();return;}
+  cur.parts.forEach((p,i)=>{p.color=$(p.ck).value;const m=V3.grp.children[i];if(m)m.material.color.set(p.color);});V3.upd();}
 function baixar(tipo){if(!cur)return;
   if(tipo==='3mf')dl(to3mf(cur.parts),cur.name+'.3mf');
   else if(tipo==='partes')cur.parts.forEach((p,i)=>setTimeout(()=>dl(new Blob([writeSTL(p.mesh,p.name)],{type:'model/stl'}),cur.name+'-'+p.name+'.stl'),i*400));
@@ -4572,7 +4579,7 @@ function baixar(tipo){if(!cur)return;
 function logo(inp){const f=inp.files&&inp.files[0];if(!f)return;const im=new Image();
   im.onload=()=>{logoImg=im;gen();};im.onerror=()=>{$('ger-info').textContent='⚠️ Não consegui abrir essa imagem.';};im.src=URL.createObjectURL(f);}
 function open(){if(V3)setTimeout(fit,50);}
-return{open,home,setTab,preset,gen,baixar,logo,_t:{genLogo,genInicial,assemble,dilate,genCaixa,genTexto,smoothWarp,buildMesh,writeSTL,axis,inRR,to3mf,zip}};
+return{open,home,setTab,preset,gen,genD,cor,baixar,logo,_t:{genLogo,genInicial,assemble,dilate,genCaixa,genTexto,smoothWarp,buildMesh,writeSTL,axis,inRR,to3mf,zip}};
 })();
 
 // ===================== CORTADOR 3D (módulo nativo) =====================
@@ -5126,7 +5133,11 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.7.1',data:'05 DEZ 2026',titulo:'Correção: furo do Chaveiro com Logo',novo:true,itens:[
+  {v:'1.7.2',data:'05 DEZ 2026',titulo:'Geradores 3D mais fluidos',novo:true,itens:[
+    'Trocar a cor arrastando no seletor não trava mais: a cor muda na hora, sem refazer o modelo',
+    'Digitar valores espera um instante antes de recalcular o modelo, em vez de recalcular a cada tecla'
+  ]},
+  {v:'1.7.1',data:'05 DEZ 2026',titulo:'Correção: furo do Chaveiro com Logo',itens:[
     'A base em volta do furo era cortada reta no limite da área de desenho; agora o furo fica encostado na ponta do logo, com argola redonda inteira, no Chaveiro com Logo e no Nome sobre a Inicial'
   ]},
   {v:'1.7.0',data:'05 DEZ 2026',titulo:'Geradores inspirados na SuaFarm3D',itens:[
