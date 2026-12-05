@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.7.3 — 05/12/2026
+- Nome sobre a Inicial: novo modo **Encaixado** (o nome recorta a inicial e fica rente, na mesma altura; é o padrão) além do Sobreposto; ao deslocar o nome, a peça cresce junto e ele não é mais cortado
+
 ### v1.7.2 — 05/12/2026
 - Geradores 3D: trocar a cor no seletor não refaz mais o modelo (só pinta as peças na tela), e os campos numéricos esperam um instante antes de recalcular, o que elimina o lag ao arrastar
 
