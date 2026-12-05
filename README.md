@@ -35,6 +35,12 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.6.6 — 05/12/2026
+- Chaveiro/placa com texto: cantos arredondados, furo, contorno nas letras e as próprias letras com bordas lisas (suavização do contorno), no 3D, no STL e no 3MF
+
+### v1.6.5 — 05/12/2026
+- Caixa: cantos arredondados da caixa e da tampa deixam de ser escadinha; a malha segue o arco (16 divisões por canto), com volume igual ao teórico e malha fechada
+
 ### v1.6.4 — 05/12/2026
 - Caixa: os campos de divisórias passam a ser a quantidade de divisórias em X e em Y (0 = caixa sem divisória); na tampa de encaixe, opção para desligar o recorte da aba, que também some sozinho com divisórias baixas
 

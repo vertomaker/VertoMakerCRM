@@ -4281,6 +4281,38 @@ function genLito(){
   const g={xs:lin(NX,NX*p),ys:lin(NY,NY*p),B,H};
   return{g,name:'litofania',mode:'back',parts:[{g,color:col('k1','#f4f1ea'),name:'litofania',vm:()=>hmesh(g)}]};
 }
+
+// suaviza contornos de máscaras raster: cada vértice de borda é levado ao contorno suave (campo borrado = 0,5); devolve função de warp por posição
+function smoothWarp(masks,nx,ny,cw,ch){
+  const VX=nx+1,dX=new Float32Array(VX*(ny+1)),dY=new Float32Array(VX*(ny+1)),lim=0.6*Math.min(cw,ch),done=new Uint8Array(VX*(ny+1));
+  for(const M of masks){
+    let a=Float32Array.from(M);
+    for(let it=0;it<2;it++){
+      const b=new Float32Array(nx*ny),c=new Float32Array(nx*ny);
+      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)b[j*nx+i]=(2*a[j*nx+i]+(i>0?a[j*nx+i-1]:0)+(i<nx-1?a[j*nx+i+1]:0))/4;
+      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)c[j*nx+i]=(2*b[j*nx+i]+(j>0?b[(j-1)*nx+i]:0)+(j<ny-1?b[(j+1)*nx+i]:0))/4;
+      a=c;
+    }
+    const F=new Float32Array(VX*(ny+1)),cv=(i,j)=>(i>=0&&j>=0&&i<nx&&j<ny)?a[j*nx+i]:0,mv=(i,j)=>(i>=0&&j>=0&&i<nx&&j<ny)?M[j*nx+i]:0;
+    for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)F[j*VX+i]=(cv(i-1,j-1)+cv(i,j-1)+cv(i-1,j)+cv(i,j))/4;
+    const fv=(i,j)=>F[Math.max(0,Math.min(ny,j))*VX+Math.max(0,Math.min(nx,i))];
+    const samp=(x,y)=>{const u=x/cw,v=y/ch,i=Math.floor(u),j=Math.floor(v),fx=u-i,fy=v-j,
+      f00=fv(i,j),f10=fv(i+1,j),f01=fv(i,j+1),f11=fv(i+1,j+1);
+      return[f00*(1-fx)*(1-fy)+f10*fx*(1-fy)+f01*(1-fx)*fy+f11*fx*fy,((f10-f00)*(1-fy)+(f11-f01)*fy)/cw,((f01-f00)*(1-fx)+(f11-f10)*fx)/ch];};
+    for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+      const k=j*VX+i;if(done[k])continue;
+      const sum=mv(i-1,j-1)+mv(i,j-1)+mv(i-1,j)+mv(i,j);if(sum===0||sum===4)continue;
+      let x=i*cw,y=j*ch;
+      for(let it=0;it<4;it++){
+        const[f,gx,gy]=samp(x,y),g2=gx*gx+gy*gy;if(g2<1e-9)break;
+        x+=gx*(0.5-f)/g2;y+=gy*(0.5-f)/g2;
+        const ox=x-i*cw,oy=y-j*ch,l=Math.hypot(ox,oy);if(l>lim){x=i*cw+ox*lim/l;y=j*ch+oy*lim/l;}
+      }
+      dX[k]=x-i*cw;dY[k]=y-j*ch;done[k]=1;
+    }
+  }
+  return(x,y)=>{const i=Math.round(x/cw),j=Math.round(y/ch);if(i<0||j<0||i>nx||j>ny)return[x,y];const k=j*VX+i;return[x+dX[k],y+dY[k]];};
+}
 function genTexto(){
   const txt=$('t-txt').value||'Vertomaker',fam=$('t-fonte').value,fs=num('t-fs'),pad=num('t-pad'),base=num('t-base'),rel=num('t-rel'),hole=$('t-furo').checked,hd=num('t-hd'),shape=$('t-cant').value;
   let cell=num('t-res')||0.2;const cv=document.createElement('canvas'),c=cv.getContext('2d');
@@ -4304,6 +4336,9 @@ function genTexto(){
     if(!pm[n]||(hole&&Math.hypot((i+.5)*cw-hx,(j+.5)*ch-D/2)<hd/2))continue;
     Gb.H[n]=base;G.H[n]=tm[n]?(eng?base-dep:base+rel):base;
     if(tm[n]&&!eng){Gt.B[n]=base;Gt.H[n]=base+rel;}}
+  const plate=new Uint8Array(nx*ny),tx=new Uint8Array(nx*ny);
+  for(let n=0;n<nx*ny;n++){const j=Math.floor(n/nx),i=n-j*nx;if(pm[n]&&!(hole&&Math.hypot((i+.5)*cw-hx,(j+.5)*ch-D/2)<hd/2)){plate[n]=1;if(tm[n])tx[n]=1;}}
+  const sw=smoothWarp(tx.some(v=>v)?[plate,tx]:[plate],nx,ny,cw,ch);G.warp=Gb.warp=Gt.warp=sw;
   const c1=col('k1','#e63946'),c2=col('k2','#ffffff');
   return{g:G,name:'chaveiro-texto',parts:eng?P1(G,c1,'placa'):[{g:Gb,color:c1,name:'base'},{g:Gt,color:c2,name:'texto'}]};
 }
@@ -4512,7 +4547,7 @@ function baixar(tipo){if(!cur)return;
 function foto(inp){const f=inp.files&&inp.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();
   im.onload=()=>{img=im;gen();};im.onerror=()=>{$('ger-info').textContent='⚠️ Não consegui abrir essa imagem.';};im.src=u;}
 function open(){if(V3)setTimeout(fit,50);}
-return{open,home,setTab,preset,gen,baixar,foto,_t:{hmesh,genCaixa,buildMesh,writeSTL,axis,inRR,to3mf,zip}};
+return{open,home,setTab,preset,gen,baixar,foto,_t:{hmesh,genCaixa,genTexto,smoothWarp,buildMesh,writeSTL,axis,inRR,to3mf,zip}};
 })();
 
 // ===================== CORTADOR 3D (módulo nativo) =====================
@@ -5066,7 +5101,11 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.6.5',data:'05 DEZ 2026',titulo:'Caixa: cantos arredondados lisos',novo:true,itens:[
+  {v:'1.6.6',data:'05 DEZ 2026',titulo:'Chaveiro: contornos lisos',novo:true,itens:[
+    'Chaveiro/placa com texto: cantos arredondados, furo, contorno nas letras e as próprias letras agora têm bordas lisas, sem a escadinha do pixel',
+    'A suavização vale para o 3D, o STL e o 3MF colorido'
+  ]},
+  {v:'1.6.5',data:'05 DEZ 2026',titulo:'Caixa: cantos arredondados lisos',itens:[
     'Os cantos arredondados da caixa e da tampa deixaram de ser escadinha: a malha agora segue o arco de verdade, com 16 divisões por canto',
     'O volume da caixa bate com o cálculo teórico e a malha continua fechada, sem arestas soltas'
   ]},
