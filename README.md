@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.6.1 — 04/12/2026
+- Geradores 3D no estilo MakerLab: galeria, visualizador 3D (three.js) com cores por parte, exportação em 3MF colorido, STL único ou por cor, chaveiro com contorno nas letras e modelos prontos
+
 ### v1.6.0 — 04/12/2026
 - Novo módulo **Geradores 3D** (Ferramentas): litofania a partir de foto, chaveiro/placa com texto ou nome, QR Code em 3D e caixa organizadora com divisórias; exporta STL (texto e QR também em 2 peças para impressão em 2 cores)
 
