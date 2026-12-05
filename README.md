@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.6.2 — 05/12/2026
+- Geradores 3D: caixa organizadora com tampa de encaixe, deslizante (trilhos) ou dobradiça com pino, tampa colorida ao lado da caixa, recorte para o dedo; malhas sem junções abertas e litofania com superfície suave
+
 ### v1.6.1 — 04/12/2026
 - Geradores 3D no estilo MakerLab: galeria, visualizador 3D (three.js) com cores por parte, exportação em 3MF colorido, STL único ou por cor, chaveiro com contorno nas letras e modelos prontos
 
@@ -76,7 +79,7 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Em breve
 
-- Geradores 3D: tampa para a caixa, furo no QR Code e mais modelos
+- Geradores 3D: furo no QR Code, formas extras no chaveiro, vários nomes de uma vez e caixas redondas
 - Otimizador de Projetos
 - Vitrine pública
 - Paint

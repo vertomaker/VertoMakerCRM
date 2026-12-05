@@ -4172,17 +4172,44 @@ const lin=(n,L)=>Array.from({length:n+1},(_,i)=>i*L/n);
 function buildMesh(g){
   const nx=g.xs.length-1,ny=g.ys.length-1,o=[];
   const q=(a,b,c,d)=>o.push(...a,...b,...c,...a,...c,...d);
-  const has=(i,j)=>i>=0&&j>=0&&i<nx&&j<ny&&g.H[j*nx+i]>g.B[j*nx+i]+1e-9;
-  const sub=(b,h,i,j)=>has(i,j)?[[b,Math.min(h,g.B[j*nx+i])],[Math.max(b,g.H[j*nx+i]),h]].filter(s=>s[1]-s[0]>1e-9):[[b,h]];
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){ if(!has(i,j))continue;
-    const k=j*nx+i,b=g.B[k],h=g.H[k],x0=g.xs[i],x1=g.xs[i+1],y0=g.ys[j],y1=g.ys[j+1];
-    q([x0,y0,h],[x1,y0,h],[x1,y1,h],[x0,y1,h]);
-    q([x0,y1,b],[x1,y1,b],[x1,y0,b],[x0,y0,b]);
-    for(const[z0,z1]of sub(b,h,i+1,j))q([x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]);
-    for(const[z0,z1]of sub(b,h,i-1,j))q([x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]);
-    for(const[z0,z1]of sub(b,h,i,j+1))q([x1,y1,z0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]);
-    for(const[z0,z1]of sub(b,h,i,j-1))q([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]);
+  const sp=(i,j)=>{if(i<0||j<0||i>=nx||j>=ny)return[];const k=j*nx+i;if(g.S)return g.S[k]||[];return g.H[k]>g.B[k]+1e-9?[[g.B[k],g.H[k]]]:[];};
+  const sub=(b,h,nb)=>{let r=[[b,h]];for(const[b0,h0]of nb){const n=[];for(const[x,y]of r){if(h0<=x||b0>=y){n.push([x,y]);continue;}if(b0>x)n.push([x,b0]);if(h0<y)n.push([h0,y]);}r=n;}return r.filter(t=>t[1]-t[0]>1e-9);};
+  // níveis de altura em cada canto vertical: as paredes se dividem neles, sem junções em T
+  const cache=new Map();
+  const lv=(ci,cj)=>{const key=cj*(nx+1)+ci;let r=cache.get(key);if(r)return r;const st=new Set();
+    for(const[a,b]of[[ci-1,cj-1],[ci,cj-1],[ci-1,cj],[ci,cj]])for(const[b0,h0]of sp(a,b)){st.add(b0);st.add(h0);}
+    r=[...st].sort((p,q)=>p-q);cache.set(key,r);return r;};
+  const wall=(ax,ay,bx,by,z0,z1,c0,r0,c1,r1)=>{
+    const ch=(ci,cj)=>[z0,...lv(ci,cj).filter(z=>z>z0+1e-9&&z<z1-1e-9),z1],L=ch(c0,r0),R=ch(c1,r1);let i=0,j=0;
+    while(i<L.length-1||j<R.length-1){
+      if(j===R.length-1||(i<L.length-1&&L[i+1]<=R[j+1])){o.push(ax,ay,L[i],bx,by,R[j],ax,ay,L[i+1]);i++;}
+      else{o.push(ax,ay,L[i],bx,by,R[j],bx,by,R[j+1]);j++;}}
+  };
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const x0=g.xs[i],x1=g.xs[i+1],y0=g.ys[j],y1=g.ys[j+1],nR=sp(i+1,j),nL=sp(i-1,j),nU=sp(i,j+1),nD=sp(i,j-1);
+    for(const[b,h]of sp(i,j)){
+      q([x0,y0,h],[x1,y0,h],[x1,y1,h],[x0,y1,h]);
+      q([x0,y1,b],[x1,y1,b],[x1,y0,b],[x0,y0,b]);
+      for(const[z0,z1]of sub(b,h,nR))wall(x1,y0,x1,y1,z0,z1,i+1,j,i+1,j+1);
+      for(const[z0,z1]of sub(b,h,nL))wall(x0,y1,x0,y0,z0,z1,i,j+1,i,j);
+      for(const[z0,z1]of sub(b,h,nU))wall(x1,y1,x0,y1,z0,z1,i+1,j+1,i,j+1);
+      for(const[z0,z1]of sub(b,h,nD))wall(x0,y0,x1,y0,z0,z1,i,j,i+1,j);
+    }
   }
+  return Float32Array.from(o);
+}
+// superfície suave por vértice (litofania): bem menos triângulos e sem degraus
+function hmesh(g){
+  const nx=g.xs.length-1,ny=g.ys.length-1,o=[],vz=new Float32Array((nx+1)*(ny+1));
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){let s=0,c=0;for(const[a,b]of[[i-1,j-1],[i,j-1],[i-1,j],[i,j]])if(a>=0&&b>=0&&a<nx&&b<ny){s+=g.H[b*nx+a];c++;}vz[j*(nx+1)+i]=s/c;}
+  const V=(i,j,z)=>[g.xs[i],g.ys[j],z===undefined?vz[j*(nx+1)+i]:z],t=(a,b,c)=>o.push(...a,...b,...c);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    t(V(i,j),V(i+1,j),V(i+1,j+1));t(V(i,j),V(i+1,j+1),V(i,j+1));
+    t(V(i,j,0),V(i+1,j+1,0),V(i+1,j,0));t(V(i,j,0),V(i,j+1,0),V(i+1,j+1,0));}
+  for(let i=0;i<nx;i++){t(V(i,0,0),V(i+1,0,0),V(i+1,0));t(V(i,0,0),V(i+1,0),V(i,0));
+    t(V(i+1,ny,0),V(i,ny,0),V(i,ny));t(V(i+1,ny,0),V(i,ny),V(i+1,ny));}
+  for(let j=0;j<ny;j++){t(V(0,j+1,0),V(0,j,0),V(0,j));t(V(0,j+1,0),V(0,j),V(0,j+1));
+    t(V(nx,j,0),V(nx,j+1,0),V(nx,j+1));t(V(nx,j,0),V(nx,j+1),V(nx,j));}
   return Float32Array.from(o);
 }
 function writeSTL(s,label){
@@ -4247,7 +4274,7 @@ function genLito(){
     const o=(r*nx+cc)*4,v=Math.max(0,Math.min(1,((0.299*d[o]+0.587*d[o+1]+0.114*d[o+2])/255-.5)*ct+.5));
     H[(ny-1-r+nb)*NX+((mir?nx-1-cc:cc)+nb)]=tmin+(1-v)*(tmax-tmin);}
   const g={xs:lin(NX,NX*p),ys:lin(NY,NY*p),B,H};
-  return{g,name:'litofania',mode:'back',parts:P1(g,col('k1','#f4f1ea'),'litofania')};
+  return{g,name:'litofania',mode:'back',parts:[{g,color:col('k1','#f4f1ea'),name:'litofania',vm:()=>hmesh(g)}]};
 }
 function genTexto(){
   const txt=$('t-txt').value||'Vertomaker',fam=$('t-fonte').value,fs=num('t-fs'),pad=num('t-pad'),base=num('t-base'),rel=num('t-rel'),hole=$('t-furo').checked,hd=num('t-hd'),shape=$('t-cant').value;
@@ -4299,18 +4326,69 @@ function axis(L,wall,r,n,t){
   const c=(L-2*wall-(n-1)*t)/n;for(let k=1;k<n;k++){s.add(f(wall+k*c+(k-1)*t));s.add(f(wall+k*c+k*t));}
   return[...s].sort((a,b)=>a-b).filter((v,i,a)=>!i||v-a[i-1]>0.02);
 }
+const uniq=a=>[...new Set(a.map(v=>+v.toFixed(3)))].sort((p,q)=>p-q).filter((v,i,r)=>!i||v-r[i-1]>0.02);
+function grid(xs,ys,fn){
+  const nx=xs.length-1,ny=ys.length-1,S=new Array(nx*ny),B=new Float32Array(nx*ny),H=new Float32Array(nx*ny);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,sp=fn((xs[i]+xs[i+1])/2,(ys[j]+ys[j+1])/2).filter(t=>t[1]-t[0]>1e-3).sort((p,q)=>p[0]-q[0]);
+    S[k]=sp;if(sp.length){B[k]=sp[0][0];H[k]=sp[sp.length-1][1];}}
+  return{xs,ys,S,B,H};
+}
+const shiftX=(g,d)=>({...g,xs:g.xs.map(v=>v+d)});
 function genCaixa(){
-  const W=num('c-w'),D=num('c-d'),Hh=num('c-h'),wl=num('c-wall'),fl=num('c-fl'),r=Math.min(num('c-r'),W/2,D/2),nxd=Math.max(1,Math.round(num('c-nx'))),nyd=Math.max(1,Math.round(num('c-ny'))),t=num('c-t'),pct=num('c-pct')/100;
-  if(W<=2*wl+5||D<=2*wl+5||Hh<=fl)throw new Error('Medidas incompatíveis: parede/fundo grandes demais.');
-  const xs=axis(W,wl,r,nxd,t),ys=axis(D,wl,r,nyd,t),nx=xs.length-1,ny=ys.length-1,B=new Float32Array(nx*ny),H=new Float32Array(nx*ny);
+  const W=num('c-w'),D=num('c-d'),Hh=num('c-h'),wl=num('c-wall'),fl=num('c-fl'),nxd=Math.max(1,Math.round(num('c-nx'))),nyd=Math.max(1,Math.round(num('c-ny'))),t=num('c-t'),pct=num('c-pct')/100;
+  const tipo=$('c-tipo').value,tol=num('c-tol'),tl=num('c-lt'),dedo=$('c-dedo').checked,pin=num('c-pin');
+  let r=(tipo==='slide'||tipo==='hinge')?0:Math.min(num('c-r'),W/2,D/2);
+  if(W<=2*wl+5||D<=2*wl+5||Hh<=fl+2)throw new Error('Medidas incompatíveis: parede/fundo grandes demais.');
   const cx=(W-2*wl-(nxd-1)*t)/nxd,cy=(D-2*wl-(nyd-1)*t)/nyd;
   const onDiv=(v,c,n)=>{for(let k=1;k<n;k++){const s=wl+k*c+(k-1)*t;if(v>s&&v<s+t)return true;}return false;};
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-    const X=(xs[i]+xs[i+1])/2,Y=(ys[j]+ys[j+1])/2;if(!inRR(X,Y,W,D,r))continue;
+  // tampa deslizante
+  const dg=Math.min(1,wl-1.2),zg1=Hh-1.2,zg0=zg1-(tl+tol);
+  if(tipo==='slide'&&(dg<0.4||zg0<fl+3))throw new Error('Deslizante: use parede ≥ 1,8 mm e altura maior.');
+  // dobradiça
+  const ro=Math.max(3,tl/2+1.6),rh=pin/2,yc=D+ro,gap=0.4,m=5,segL=(W-(m-1)*gap)/m;
+  const seg=X=>{for(let k=0;k<m;k++){const a=k*(segL+gap);if(X>a&&X<a+segL)return k;}return-1;};
+  const knuckle=(Y,web,zc)=>{const dy=Y-yc,q=ro*ro-dy*dy;if(q<=0)return[];const sq=Math.sqrt(q),lo=Y<yc?web:zc-sq,top=zc+sq;
+    if(Math.abs(dy)<rh){const sh=Math.sqrt(rh*rh-dy*dy);return[[lo,zc-sh],[zc+sh,top]];}return[[lo,top]];};
+  const body=(X,Y)=>{
+    if(!inRR(X,Y,W,D,r))return[];
     const cav=X>wl&&X<W-wl&&Y>wl&&Y<D-wl&&inRR(X-wl,Y-wl,W-2*wl,D-2*wl,Math.max(0,r-wl));
-    H[j*nx+i]=!cav?Hh:(onDiv(X,cx,nxd)||onDiv(Y,cy,nyd))?fl+(Hh-fl)*pct:fl;
+    let h=!cav?Hh:(onDiv(X,cx,nxd)||onDiv(Y,cy,nyd))?fl+(Hh-fl)*pct:fl;
+    if(cav&&h>fl&&tipo==='slide')h=Math.min(h,zg0-0.3);
+    if(tipo==='slide'&&!cav){
+      if(Y<wl&&X>wl-dg&&X<W-wl+dg)h=zg0;
+      else if(Y>wl&&Y<D-wl&&((X>wl-dg&&X<wl)||(X>W-wl&&X<W-wl+dg)))return[[0,zg0],[zg1,Hh]];
+    }
+    if(dedo&&tipo!=='slide'&&Y<wl&&Math.abs(X-W/2)<8&&!cav)h=Math.max(fl,Hh-5);
+    return[[0,h]];
+  };
+  const bx=[W,...axis(W,wl,r,nxd,t)],by=[...axis(D,wl,r,nyd,t)];
+  let xs=axis(W,wl,r,nxd,t),ys=axis(D,wl,r,nyd,t);
+  if(dedo)xs=uniq([...xs,W/2-8,W/2+8]);
+  if(tipo==='slide')xs=uniq([...xs,wl-dg,W-wl+dg]);
+  if(tipo==='hinge'){const sb=[];for(let k=0;k<m;k++){sb.push(k*(segL+gap),k*(segL+gap)+segL);}xs=uniq([...xs,...sb,W]);
+    const fy=[D,yc-rh,yc+rh,D+2*ro];for(let v=D;v<=D+2*ro+1e-9;v+=0.25)fy.push(v);ys=uniq([...ys,...fy]);}
+  const box=grid(xs,ys,(X,Y)=>{
+    if(tipo==='hinge'&&Y>D){const k=seg(X);return(k>=0&&k%2===0)?knuckle(Y,Hh-1.6,Hh+ro):[];}
+    return body(X,Y);});
+  const parts=[{g:box,color:col('k1','#4f8cff'),name:'caixa'}];let lid=null;
+  const lc=col('k2','#ffd166');
+  if(tipo==='encaixe'){
+    const a=wl+tol,lw=1.2,lh=3,tp=Math.max(tl,1.6),lx=uniq([...axis(W,a,r,1,0),a+lw,W-a-lw]),ly=uniq([...axis(D,a,r,1,0),a+lw,D-a-lw]);
+    const add=(L,v)=>{const rr=Math.max(0,r-v);const o=[];for(let q=v;q<=v+rr+1e-9;q+=0.4){o.push(q,L-q);}return o;};
+    const LX=uniq([...lx,...add(W,a+lw)]),LY=uniq([...ly,...add(D,a+lw)]);
+    lid=grid(LX,LY,(X,Y)=>{if(!inRR(X,Y,W,D,r))return[];
+      const out=inRR(X-a,Y-a,W-2*a,D-2*a,Math.max(0,r-a)),inn=inRR(X-a-lw,Y-a-lw,W-2*a-2*lw,D-2*a-2*lw,Math.max(0,r-a-lw));
+      return[[0,out&&!inn?tp+lh:tp]];});
+  }else if(tipo==='slide'){
+    const x0=wl-dg+tol/2,x1=W-wl+dg-tol/2,y1=D-wl-tol;
+    lid=grid(uniq([0,x0,W/2-6,W/2+6,x1,W]),uniq([0,3,y1,D]),(X,Y)=>(X>x0&&X<x1&&Y<y1)?[[0,(Y<3&&Math.abs(X-W/2)<6)?tl+1.5:tl]]:[]);
+  }else if(tipo==='hinge'){
+    lid=grid(xs,ys,(X,Y)=>{
+      if(Y<=D)return inRR(X,Y,W,D,0)?[[0,tl]]:[];
+      const k=seg(X);return(k>=0&&k%2===1)?knuckle(Y,0,ro):[];});
   }
-  const g={xs,ys,B,H};return{g,name:'caixa-'+nxd+'x'+nyd,parts:P1(g,col('k1','#4f8cff'),'caixa')};
+  if(lid)parts.push({g:shiftX(lid,W+12),color:lc,name:'tampa'});
+  return{g:box,name:'caixa-'+tipo,concat:true,parts};
 }
 // ---- pré-visualização (vista de cima)
 function preview(res){
@@ -4378,14 +4456,17 @@ const PANEL={
     ${sec('Cores',clr('k1','Base (clara)','#ffffff')+clr('k2','QR (escuro)','#111111'))}
     <div class="ger-dica">Para ler bem, use base clara e QR escuro. O arquivo 3MF já traz as duas cores.</div>`,
   caixa:()=>`${sec('Medidas',fld('c-w','Largura X (mm)',100)+fld('c-d','Profundidade Y (mm)',70)+fld('c-h','Altura (mm)',30))}
-    ${sec('Paredes',fld('c-wall','Parede (mm)',1.6)+fld('c-fl','Fundo (mm)',1.6)+fld('c-r','Raio dos cantos (mm)',6))}
+    ${sec('Paredes',fld('c-wall','Parede (mm)',2.4)+fld('c-fl','Fundo (mm)',1.6)+fld('c-r','Raio dos cantos (mm)',6))}
     ${sec('Divisórias',fld('c-nx','Divisões em X',2)+fld('c-ny','Divisões em Y',1)+fld('c-t','Espessura (mm)',1.2)+fld('c-pct','Altura (%)',100))}
-    ${sec('Aparência',clr('k1','Cor','#4f8cff'))}`
+    ${sec('Tampa e abertura',`<label class="ger-f"><span>Tipo de tampa</span><select class="form-input" id="c-tipo" onchange="VGer.gen()"><option value="encaixe" selected>Encaixe (pressão)</option><option value="slide">Deslizante (trilhos)</option><option value="hinge">Dobradiça com pino</option><option value="nenhuma">Sem tampa</option></select></label>`+fld('c-tol','Folga (mm)',0.25)+fld('c-lt','Espessura da tampa (mm)',2)+fld('c-pin','Pino da dobradiça (mm)',2))}
+    ${chk('c-dedo','Recorte para o dedo (encaixe e dobradiça)',true)}
+    ${sec('Cores',clr('k1','Caixa','#4f8cff')+clr('k2','Tampa','#ffd166'))}
+    <div class="ger-dica">A tampa sai ao lado da caixa, pronta para imprimir. <b>Deslizante</b> e <b>dobradiça</b> usam cantos retos. Na dobradiça, passe um pedaço de filamento 1,75 mm como pino (use 2,0 no campo). Se a dobradiça pedir, ative suportes só nos cilindros.</div>`
 };
 const PRESETS={
   texto:[{n:'Nome com contorno',v:{'t-cant':'c','t-pad':2.5,'t-base':2,'t-rel':1,'k1':'#e63946','k2':'#ffffff'}},{n:'Placa de porta',v:{'t-cant':'3','t-pad':5,'t-base':2.4,'t-rel':1.2,'t-fs':16,'k1':'#1d3557','k2':'#f1faee'}},{n:'Pílula clean',v:{'t-cant':'0','t-pad':3,'t-base':2,'t-rel':0.8,'k1':'#f4d35e','k2':'#222222'}}],
   qr:[{n:'Instagram / link',v:{'q-w':45,'q-qz':2}},{n:'Cartão grande',v:{'q-w':70,'q-qz':3}}],
-  caixa:[{n:'Gaveta 3×2',v:{'c-w':150,'c-d':100,'c-h':35,'c-nx':3,'c-ny':2,'c-pct':100}},{n:'Caixa de parafusos',v:{'c-w':90,'c-d':60,'c-h':30,'c-nx':3,'c-ny':1,'c-pct':80}},{n:'Caixa lisa',v:{'c-w':100,'c-d':70,'c-h':40,'c-nx':1,'c-ny':1}}],lito:[]
+  caixa:[{n:'Caixa com tampa de encaixe',v:{'c-w':100,'c-d':70,'c-h':35,'c-nx':2,'c-ny':1,'c-tipo':'encaixe','c-r':6}},{n:'Caixa de cartas (deslizante)',v:{'c-w':70,'c-d':95,'c-h':30,'c-nx':1,'c-ny':1,'c-tipo':'slide','c-wall':2.4}},{n:'Joalheria com dobradiça',v:{'c-w':80,'c-d':60,'c-h':30,'c-nx':1,'c-ny':1,'c-tipo':'hinge'}},{n:'Gaveta 3×2 sem tampa',v:{'c-w':150,'c-d':100,'c-h':35,'c-nx':3,'c-ny':2,'c-tipo':'nenhuma','c-r':6}}],lito:[]
 };
 const TIT={lito:'🖼️ Litofania',texto:'🔤 Chaveiro / Placa',qr:'▦ QR Code',caixa:'📦 Caixa organizadora'};
 function home(){$('ger-home').style.display='';$('ger-work').style.display='none';}
@@ -4400,7 +4481,7 @@ async function gen(){
   try{
     if(tab==='qr')await loadQR();
     const r={lito:genLito,texto:genTexto,qr:genQR,caixa:genCaixa}[tab]();
-    r.parts.forEach(p=>p.mesh=buildMesh(p.g));r.mesh=buildMesh(r.g);cur=r;
+    r.parts.forEach(p=>p.mesh=p.vm?p.vm():buildMesh(p.g));r.mesh=r.concat?Float32Array.from(r.parts.flatMap(p=>Array.from(p.mesh))):(r.parts[0].vm?r.parts[0].mesh:buildMesh(r.g));cur=r;
     const cv=$('ger-cv');if(r.mode==='back'){cv.style.display='';preview(r);}else cv.style.display='none';
     const tri=r.mesh.length/9,W=r.g.xs[r.g.xs.length-1],D=r.g.ys[r.g.ys.length-1],hh=r.g.H.reduce((m,v)=>v>m?v:m,0);
     info.textContent=`${W.toFixed(1)} × ${D.toFixed(1)} × ${hh.toFixed(1)} mm · ${(tri/1000).toFixed(0)} mil triângulos${r.aviso?' · '+r.aviso:''}`;
@@ -4416,7 +4497,7 @@ function baixar(tipo){if(!cur)return;
 function foto(inp){const f=inp.files&&inp.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();
   im.onload=()=>{img=im;gen();};im.onerror=()=>{$('ger-info').textContent='⚠️ Não consegui abrir essa imagem.';};im.src=u;}
 function open(){if(V3)setTimeout(fit,50);}
-return{open,home,setTab,preset,gen,baixar,foto,_t:{buildMesh,writeSTL,axis,inRR,to3mf,zip}};
+return{open,home,setTab,preset,gen,baixar,foto,_t:{hmesh,genCaixa,buildMesh,writeSTL,axis,inRR,to3mf,zip}};
 })();
 
 // ===================== CORTADOR 3D (módulo nativo) =====================
@@ -4970,7 +5051,13 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.6.1',data:'04 DEZ 2026',titulo:'Geradores 3D no estilo MakerLab',novo:true,itens:[
+  {v:'1.6.2',data:'05 DEZ 2026',titulo:'Caixa com tampa e abertura',novo:true,itens:[
+    'Caixa organizadora com 3 tipos de tampa: encaixe por pressão, deslizante com trilhos e dobradiça com pino (filamento 1,75 mm)',
+    'Tampa gerada ao lado da caixa, com cor própria, no mesmo arquivo 3MF; recorte para o dedo e folga ajustável',
+    'Novos modelos prontos: caixa de cartas deslizante, joalheria com dobradiça e caixa com tampa de encaixe',
+    'Malhas sem junções abertas e litofania com superfície suave (arquivo bem menor)'
+  ]},
+  {v:'1.6.1',data:'04 DEZ 2026',titulo:'Geradores 3D no estilo MakerLab',itens:[
     'Galeria de geradores e visualizador 3D que gira, com cores por parte',
     'Exportação em 3MF colorido (base e texto/QR como partes com cor), além de STL único e STL por cor',
     'Chaveiro: formato "contorno nas letras", mais fontes e modelos prontos; Caixa e QR com modelos prontos'
@@ -5032,7 +5119,7 @@ const VTM_CHANGELOG=[
   ]}
 ];
 const VTM_ROADMAP=[
-  'Geradores 3D: tampa para a caixa, furo no QR Code e mais modelos',
+  'Geradores 3D: furo no QR Code, formas extras no chaveiro, vários nomes de uma vez e caixas redondas',
   'Otimizador de Projetos',
   'Vitrine pública',
   'Paint (por último)',
