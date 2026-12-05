@@ -1517,6 +1517,7 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
     <div class="nav-item" onclick="navigateTo('links',this)"><div class="nav-icon">🔗</div>Links Úteis</div>
     <div class="nav-item" onclick="navigateTo('nfc',this)"><div class="nav-icon">📡</div>Tags NFC<span class="nav-badge new">NOVO</span></div>
     <div class="nav-item" onclick="navigateTo('cortador',this)"><div class="nav-icon">✂️</div>Cortador 3D<span class="nav-badge new">NOVO</span></div>
+    <div class="nav-item" onclick="navigateTo('geradores',this)"><div class="nav-icon">🧰</div>Geradores 3D<span class="nav-badge new">NOVO</span></div>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">Configurações</div>
@@ -1686,6 +1687,25 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
     <div class="card">
       <div class="card-header"><div class="card-title">💳 Últimas Transações</div></div>
       <div class="card-body" id="stat-tx-list" style="padding:0 20px"></div>
+    </div>
+  </div>
+
+  <!-- GERADORES 3D -->
+  <div class="page" id="page-geradores">
+    <div class="section-header">
+      <div><div class="section-title">🧰 Geradores 3D</div><div class="section-sub">LITOFANIA, CHAVEIRO COM TEXTO, QR CODE E CAIXAS — EXPORTA STL</div></div>
+      <button class="btn btn-ghost" onclick="navigateTo('criador3d',document.querySelector('.nav-item[onclick*=criador3d]'))">🧩 Mais modelos no Criador 3D</button>
+    </div>
+    <style>.ger-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}.ger-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-secondary)}.ger-dica{font-size:12px;color:var(--text-muted);margin-top:8px;line-height:1.5}#ger-cv{max-width:100%;border-radius:8px;background:#181818}</style>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <button class="btn btn-primary ger-tab" data-t="lito" onclick="VGer.setTab('lito')">🖼️ Litofania</button>
+      <button class="btn btn-ghost ger-tab" data-t="texto" onclick="VGer.setTab('texto')">🔤 Chaveiro / Placa</button>
+      <button class="btn btn-ghost ger-tab" data-t="qr" onclick="VGer.setTab('qr')">▦ QR Code</button>
+      <button class="btn btn-ghost ger-tab" data-t="caixa" onclick="VGer.setTab('caixa')">📦 Caixa</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start">
+      <div class="card"><div class="card-body"><div id="ger-form"></div><div id="ger-dl" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div></div></div>
+      <div class="card"><div class="card-body" style="text-align:center"><canvas id="ger-cv" width="10" height="10"></canvas><div id="ger-info" style="font-size:12px;color:var(--text-muted);margin-top:8px"></div><div style="font-size:11px;color:var(--text-muted);margin-top:4px">Pré-visualização vista de cima</div></div></div>
     </div>
   </div>
 
@@ -4145,6 +4165,175 @@ function prepare(src){
 return {prepare,pickSurface,surfacePath,buildLoop,cutAlongLoop,makePick,labelComponents,shapePoly,offsetConvex,Welder,boundsOf,concat,projRange,mapSoup,computeNormals,meshStats,sliceSoup,buildRegions,triangulateRegion,placePins,firstHits,cutPiece,parseSTL,parseOBJ,writeSTL,orientForPrint,planeBasis};
 })();
 
+// ===================== GERADORES 3D (módulo nativo) =====================
+const VGer=(function(){
+const $=id=>document.getElementById(id), num=id=>parseFloat($(id).value)||0;
+let tab='lito',cur=null,img=null,qrLib=null;
+const lin=(n,L)=>Array.from({length:n+1},(_,i)=>i*L/n);
+// ---- malha: grade retangular com alturas B (base) e H (topo) por célula; H<=B = vazio
+function buildMesh(g){
+  const nx=g.xs.length-1,ny=g.ys.length-1,o=[];
+  const q=(a,b,c,d)=>o.push(...a,...b,...c,...a,...c,...d);
+  const has=(i,j)=>i>=0&&j>=0&&i<nx&&j<ny&&g.H[j*nx+i]>g.B[j*nx+i]+1e-9;
+  const sub=(b,h,i,j)=>has(i,j)?[[b,Math.min(h,g.B[j*nx+i])],[Math.max(b,g.H[j*nx+i]),h]].filter(s=>s[1]-s[0]>1e-9):[[b,h]];
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){ if(!has(i,j))continue;
+    const k=j*nx+i,b=g.B[k],h=g.H[k],x0=g.xs[i],x1=g.xs[i+1],y0=g.ys[j],y1=g.ys[j+1];
+    q([x0,y0,h],[x1,y0,h],[x1,y1,h],[x0,y1,h]);
+    q([x0,y1,b],[x1,y1,b],[x1,y0,b],[x0,y0,b]);
+    for(const[z0,z1]of sub(b,h,i+1,j))q([x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]);
+    for(const[z0,z1]of sub(b,h,i-1,j))q([x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]);
+    for(const[z0,z1]of sub(b,h,i,j+1))q([x1,y1,z0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]);
+    for(const[z0,z1]of sub(b,h,i,j-1))q([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]);
+  }
+  return Float32Array.from(o);
+}
+function writeSTL(s,label){
+  const n=s.length/9,buf=new ArrayBuffer(84+n*50),dv=new DataView(buf);
+  const hd=('Vertomaker '+label).slice(0,79);for(let i=0;i<hd.length;i++)dv.setUint8(i,hd.charCodeAt(i)&127);
+  dv.setUint32(80,n,true);let p=84;
+  for(let t=0;t<n;t++){const o=t*9,ux=s[o+3]-s[o],uy=s[o+4]-s[o+1],uz=s[o+5]-s[o+2],vx=s[o+6]-s[o],vy=s[o+7]-s[o+1],vz=s[o+8]-s[o+2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;
+    dv.setFloat32(p,nx/l,true);dv.setFloat32(p+4,ny/l,true);dv.setFloat32(p+8,nz/l,true);
+    for(let k=0;k<9;k++)dv.setFloat32(p+12+k*4,s[o+k],true);p+=50;}
+  return buf;
+}
+function save(g,name){
+  const url=URL.createObjectURL(new Blob([writeSTL(buildMesh(g),name)],{type:'model/stl'}));
+  const a=document.createElement('a');a.href=url;a.download=name+'.stl';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+const inRR=(x,y,W,D,r)=>{const dx=Math.min(x,W-x),dy=Math.min(y,D-y);if(dx<0||dy<0)return false;return(dx>=r||dy>=r)?true:Math.hypot(r-dx,r-dy)<=r;};
+// ---- geradores: cada um devolve {g, name, parts?, info}
+function genLito(){
+  if(!img)throw new Error('Escolha uma foto primeiro.');
+  const w=num('l-w'),tmin=num('l-min'),tmax=num('l-max'),bd=num('l-bd'),ct=num('l-ct');
+  let pitch=num('l-px')||0.5;const iw=w-2*bd,ih=iw*img.naturalHeight/img.naturalWidth;
+  if(iw<=0||tmax<=tmin)throw new Error('Confira largura, borda e espessuras.');
+  pitch=Math.max(pitch,Math.sqrt(iw*ih/90000));
+  const nx=Math.round(iw/pitch),ny=Math.round(ih/pitch),nb=Math.round(bd/pitch),p=iw/nx,NX=nx+2*nb,NY=ny+2*nb;
+  const c=document.createElement('canvas');c.width=nx;c.height=ny;const x=c.getContext('2d');x.drawImage(img,0,0,nx,ny);
+  const d=x.getImageData(0,0,nx,ny).data,B=new Float32Array(NX*NY),H=new Float32Array(NX*NY).fill(tmax),mir=$('l-mir').checked;
+  for(let r=0;r<ny;r++)for(let cc=0;cc<nx;cc++){
+    const o=(r*nx+cc)*4,v=Math.max(0,Math.min(1,((0.299*d[o]+0.587*d[o+1]+0.114*d[o+2])/255-.5)*ct+.5));
+    H[(ny-1-r+nb)*NX+((mir?nx-1-cc:cc)+nb)]=tmin+(1-v)*(tmax-tmin);}
+  return{g:{xs:lin(NX,NX*p),ys:lin(NY,NY*p),B,H},name:'litofania',mode:'back'};
+}
+function genTexto(){
+  const txt=$('t-txt').value||'Vertomaker',fam=$('t-fonte').value,fs=num('t-fs'),pad=num('t-pad'),base=num('t-base'),rel=num('t-rel'),hole=$('t-furo').checked,hd=num('t-hd');
+  let cell=num('t-res')||0.2;const cv=document.createElement('canvas'),c=cv.getContext('2d');
+  const font=s=>`bold ${s}px ${fam}`;c.font=font(100);const m0=c.measureText(txt);
+  const k=fs/(m0.actualBoundingBoxAscent+m0.actualBoundingBoxDescent||fs),tw=m0.width*k;
+  const asc=m0.actualBoundingBoxAscent*k,th=(m0.actualBoundingBoxAscent+m0.actualBoundingBoxDescent)*k;
+  const hz=hole?hd+pad*1.2:0,W=hz+pad*2+tw,D=Math.max(th+pad*2,hole?hd+2.4:0);
+  cell=Math.max(cell,Math.sqrt(W*D/150000));const nx=Math.round(W/cell),ny=Math.round(D/cell),cw=W/nx,ch=D/ny;
+  cv.width=nx;cv.height=ny;c.font=font(100*k/cw);c.fillStyle='#000';
+  c.fillText(txt,(hz+pad)/cw,((D-th)/2+asc)/ch);
+  const a=c.getImageData(0,0,nx,ny).data,R=$('t-cant').value==='0'?D/2:+$('t-cant').value;
+  const mk=()=>({xs:lin(nx,W),ys:lin(ny,D),B:new Float32Array(nx*ny),H:new Float32Array(nx*ny)});
+  const G=mk(),Gb=mk(),Gt=mk(),eng=$('t-eng').checked,dep=Math.min(rel,Math.max(0,base-0.4));
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const X=(i+.5)*cw,Y=(j+.5)*ch,n=j*nx+i;
+    if(!inRR(X,Y,W,D,R)||(hole&&Math.hypot(X-(pad*0.6+hd/2),Y-D/2)<hd/2))continue;
+    const t=a[((ny-1-j)*nx+i)*4+3]>110;Gb.H[n]=base;
+    G.H[n]=t?(eng?base-dep:base+rel):base;
+    if(t&&!eng){Gt.B[n]=base;Gt.H[n]=base+rel;}
+  }
+  return{g:G,name:'chaveiro-texto',mode:'plano',parts:eng?null:[{g:Gb,name:'base'},{g:Gt,name:'texto'}]};
+}
+function loadQR(){
+  if(qrLib)return Promise.resolve(qrLib);
+  const urls=['https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js','https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'];
+  const tryLoad=i=>new Promise((ok,no)=>{if(i>=urls.length)return no(new Error('Não consegui carregar o gerador de QR (precisa de internet na primeira vez).'));
+    const s=document.createElement('script');s.src=urls[i];s.onload=()=>{qrLib=window.qrcode;qrLib?ok(qrLib):tryLoad(i+1).then(ok,no)};s.onerror=()=>tryLoad(i+1).then(ok,no);document.head.appendChild(s);});
+  return tryLoad(0);
+}
+function genQR(){
+  const txt=$('q-txt').value.trim();if(!txt)throw new Error('Digite o texto ou link do QR Code.');
+  const size=num('q-w'),base=num('q-base'),rel=num('q-rel'),qz=num('q-qz');
+  const qr=qrLib(0,$('q-ecc').value);qr.addData(txt);qr.make();
+  const n=qr.getModuleCount(),N=n+2*qz,mod=size/N,mk=()=>({xs:lin(N,size),ys:lin(N,size),B:new Float32Array(N*N),H:new Float32Array(N*N)});
+  const G=mk(),Gb=mk(),Gq=mk();
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const j=N-1-r,k=j*N+c;Gb.H[k]=base;G.H[k]=base;
+    const rr=r-qz,cc=c-qz;if(rr>=0&&cc>=0&&rr<n&&cc<n&&qr.isDark(rr,cc)){G.H[k]=base+rel;Gq.B[k]=base;Gq.H[k]=base+rel;}}
+  return{g:G,name:'qrcode',mode:'plano',parts:[{g:Gb,name:'base'},{g:Gq,name:'qr'}],aviso:mod<0.8?`⚠️ Módulos de ${mod.toFixed(2)} mm: pequenos para bico 0,4. Aumente a largura ou encurte o texto.`:''};
+}
+function axis(L,wall,r,n,t){
+  const s=new Set([0,L,wall,L-wall]),f=v=>+v.toFixed(3);
+  const add=(a,ra)=>{if(ra>0){for(let v=a;v<=a+ra+1e-9;v+=0.4){s.add(f(v));s.add(f(L-v));}s.add(f(a+ra));s.add(f(L-a-ra));}};
+  add(0,r);add(wall,Math.max(0,r-wall));
+  const c=(L-2*wall-(n-1)*t)/n;for(let k=1;k<n;k++){s.add(f(wall+k*c+(k-1)*t));s.add(f(wall+k*c+k*t));}
+  return[...s].sort((a,b)=>a-b).filter((v,i,a)=>!i||v-a[i-1]>0.02);
+}
+function genCaixa(){
+  const W=num('c-w'),D=num('c-d'),Hh=num('c-h'),wl=num('c-wall'),fl=num('c-fl'),r=Math.min(num('c-r'),W/2,D/2),nxd=Math.max(1,Math.round(num('c-nx'))),nyd=Math.max(1,Math.round(num('c-ny'))),t=num('c-t'),pct=num('c-pct')/100;
+  if(W<=2*wl+5||D<=2*wl+5||Hh<=fl)throw new Error('Medidas incompatíveis: parede/fundo grandes demais.');
+  const xs=axis(W,wl,r,nxd,t),ys=axis(D,wl,r,nyd,t),nx=xs.length-1,ny=ys.length-1,B=new Float32Array(nx*ny),H=new Float32Array(nx*ny);
+  const cx=(W-2*wl-(nxd-1)*t)/nxd,cy=(D-2*wl-(nyd-1)*t)/nyd;
+  const onDiv=(v,c,n)=>{for(let k=1;k<n;k++){const s=wl+k*c+(k-1)*t;if(v>s&&v<s+t)return true;}return false;};
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const X=(xs[i]+xs[i+1])/2,Y=(ys[j]+ys[j+1])/2;if(!inRR(X,Y,W,D,r))continue;
+    const cav=X>wl&&X<W-wl&&Y>wl&&Y<D-wl&&inRR(X-wl,Y-wl,W-2*wl,D-2*wl,Math.max(0,r-wl));
+    H[j*nx+i]=!cav?Hh:(onDiv(X,cx,nxd)||onDiv(Y,cy,nyd))?fl+(Hh-fl)*pct:fl;
+  }
+  return{g:{xs,ys,B,H},name:'caixa-'+nxd+'x'+nyd,mode:'plano'};
+}
+// ---- pré-visualização (vista de cima)
+function preview(res){
+  const g=res.g,cv=$('ger-cv'),W=g.xs[g.xs.length-1],D=g.ys[g.ys.length-1],sc=Math.min(560/W,400/D),nx=g.xs.length-1,ny=g.ys.length-1;
+  cv.width=Math.max(1,Math.round(W*sc));cv.height=Math.max(1,Math.round(D*sc));
+  const ctx=cv.getContext('2d'),im=ctx.createImageData(cv.width,cv.height);let mn=1e9,mx=-1e9;
+  for(let k=0;k<g.H.length;k++)if(g.H[k]>g.B[k]){mn=Math.min(mn,g.H[k]);mx=Math.max(mx,g.H[k]);}
+  const ci=new Int32Array(cv.width),ri=new Int32Array(cv.height);let i=0,j=0;
+  for(let p=0;p<cv.width;p++){const x=(p+.5)/sc;while(i<nx-1&&g.xs[i+1]<=x)i++;ci[p]=i;}
+  for(let p=cv.height-1;p>=0;p--){const y=D-(p+.5)/sc;while(j<ny-1&&g.ys[j+1]<=y)j++;ri[p]=j;}
+  for(let py=0;py<cv.height;py++)for(let px=0;px<cv.width;px++){
+    const o=(py*cv.width+px)*4,a=ci[px],b=ri[py],h=g.H[b*nx+a];
+    if(h<=g.B[b*nx+a]){im.data[o]=im.data[o+1]=im.data[o+2]=24;im.data[o+3]=255;continue;}
+    const t=(h-mn)/((mx-mn)||1),hl=a>0&&g.H[b*nx+a-1]>g.B[b*nx+a-1]?g.H[b*nx+a-1]:0,e=Math.max(-1,Math.min(1,(h-hl)/0.8));
+    let v=res.mode==='back'?255*(1-t):70+150*t;v=Math.max(0,Math.min(255,v*(1+0.25*e)));
+    im.data[o]=res.mode==='back'?v:v*.8;im.data[o+1]=res.mode==='back'?v*.92:v*.9;im.data[o+2]=res.mode==='back'?v*.75:v;im.data[o+3]=255;}
+  ctx.putImageData(im,0,0);
+}
+// ---- interface
+const fld=(id,lb,v,ex)=>`<label class="ger-f"><span>${lb}</span><input class="form-input" id="${id}" value="${v}" ${ex||'type="number" step="any"'} oninput="VGer.gen()"></label>`;
+const chk=(id,lb,on)=>`<label class="ger-f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="${id}" ${on?'checked':''} onchange="VGer.gen()"><span>${lb}</span></label>`;
+const PANEL={
+  lito:()=>`<label class="btn btn-primary" for="l-file" style="cursor:pointer;margin-bottom:10px">📷 Escolher foto</label><input type="file" id="l-file" accept="image/*" style="display:none" onchange="VGer.foto(this)">
+    <div class="ger-grid">${fld('l-w','Largura total (mm)',100)}${fld('l-min','Espessura mín. — partes claras (mm)',0.6)}${fld('l-max','Espessura máx. — partes escuras (mm)',3)}${fld('l-bd','Moldura (mm)',2)}${fld('l-px','Detalhe: tamanho do pixel (mm)',0.5)}${fld('l-ct','Contraste',1.2)}</div>${chk('l-mir','Ver pelo lado liso (espelha a imagem)',true)}
+    <div class="ger-dica">Imprima deitada, com a espuma de apoio mínima. Use filamento branco, fino e cheio (100%). A luz deve vir por trás.</div>`,
+  texto:()=>`<div class="ger-grid">${fld('t-txt','Texto','Vertomaker','type="text"')}
+    <label class="ger-f"><span>Fonte</span><select class="form-input" id="t-fonte" onchange="VGer.gen()"><option>Arial, sans-serif</option><option>Georgia, serif</option><option>'Courier New', monospace</option><option>Impact, sans-serif</option><option>'Brush Script MT', cursive</option></select></label>
+    ${fld('t-fs','Altura do texto (mm)',10)}${fld('t-pad','Margem da placa (mm)',3)}${fld('t-base','Espessura da base (mm)',2)}${fld('t-rel','Relevo / profundidade (mm)',1)}${fld('t-hd','Diâmetro do furo (mm)',4)}${fld('t-res','Detalhe (mm)',0.2)}
+    <label class="ger-f"><span>Cantos</span><select class="form-input" id="t-cant" onchange="VGer.gen()"><option value="0">Pílula</option><option value="3" selected>Arredondado</option><option value="0.01">Reto</option></select></label></div>
+    ${chk('t-furo','Furo para chaveiro',true)}${chk('t-eng','Texto gravado em vez de relevo',false)}`,
+  qr:()=>`<div class="ger-grid">${fld('q-txt','Texto ou link','https://','type="text"')}${fld('q-w','Largura da placa (mm)',50)}${fld('q-base','Espessura da base (mm)',1.6)}${fld('q-rel','Relevo do QR (mm)',0.8)}${fld('q-qz','Margem (módulos)',2)}
+    <label class="ger-f"><span>Correção de erro</span><select class="form-input" id="q-ecc" onchange="VGer.gen()"><option value="L">L (menor)</option><option value="M" selected>M</option><option value="Q">Q</option><option value="H">H (maior)</option></select></label></div>
+    <div class="ger-dica">Para ler bem, imprima a base em cor clara e o QR em cor escura (baixe as 2 peças e troque a cor no fatiador).</div>`,
+  caixa:()=>`<div class="ger-grid">${fld('c-w','Largura X (mm)',100)}${fld('c-d','Profundidade Y (mm)',70)}${fld('c-h','Altura (mm)',30)}${fld('c-wall','Parede (mm)',1.6)}${fld('c-fl','Fundo (mm)',1.6)}${fld('c-r','Raio dos cantos (mm)',6)}${fld('c-nx','Divisões em X',2)}${fld('c-ny','Divisões em Y',1)}${fld('c-t','Espessura divisória (mm)',1.2)}${fld('c-pct','Altura das divisórias (%)',100)}</div>`
+};
+const TIT={lito:'🖼️ Litofania',texto:'🔤 Chaveiro / Placa',qr:'▦ QR Code',caixa:'📦 Caixa organizadora'};
+function setTab(t){tab=t;cur=null;
+  document.querySelectorAll('.ger-tab').forEach(b=>b.classList.toggle('btn-primary',b.dataset.t===t));
+  $('ger-form').innerHTML=PANEL[t]();$('ger-dl').innerHTML='';$('ger-info').textContent='';
+  const cv=$('ger-cv');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);if(t!=='lito')gen();}
+async function gen(){
+  const info=$('ger-info');
+  try{
+    if(tab==='qr')await loadQR();
+    const r={lito:genLito,texto:genTexto,qr:genQR,caixa:genCaixa}[tab]();cur=r;preview(r);
+    const tri=buildMesh(r.g).length/9,W=r.g.xs[r.g.xs.length-1],D=r.g.ys[r.g.ys.length-1],hh=Math.max(...r.g.H);
+    info.textContent=`${W.toFixed(1)} × ${D.toFixed(1)} × ${hh.toFixed(1)} mm · ${(tri/1000).toFixed(0)} mil triângulos · STL ≈ ${(tri*50/1048576).toFixed(1)} MB${r.aviso?' · '+r.aviso:''}`;
+    $('ger-dl').innerHTML=`<button class="btn btn-primary" onclick="VGer.baixar()">⬇️ Baixar STL</button>`+(r.parts?`<button class="btn btn-ghost" onclick="VGer.baixar(1)">⬇️ Baixar 2 peças (2 cores)</button>`:'');
+  }catch(e){info.textContent='⚠️ '+e.message;$('ger-dl').innerHTML='';}
+}
+function baixar(partes){if(!cur)return;
+  if(partes&&cur.parts)cur.parts.forEach((p,i)=>setTimeout(()=>save(p.g,cur.name+'-'+p.name),i*400));else save(cur.g,cur.name);
+  if(typeof showToast==='function')showToast('⬇️ STL gerado!','⬇️');}
+function foto(inp){const f=inp.files&&inp.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{img=im;gen();};im.onerror=()=>{$('ger-info').textContent='⚠️ Não consegui abrir essa imagem.';};im.src=u;}
+function open(){if(!$('ger-form').innerHTML)setTab(tab);}
+return{open,setTab,gen,baixar,foto,_t:{buildMesh,writeSTL,axis,inRR}};
+})();
+
 // ===================== CORTADOR 3D (módulo nativo) =====================
 const VCut=(function(){
 const C=VCutCore;
@@ -4696,7 +4885,14 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.5.4',data:'04 DEZ 2026',titulo:'Estatísticas: A receber e Mais vendidos',novo:true,itens:[
+  {v:'1.6.0',data:'04 DEZ 2026',titulo:'Geradores 3D',novo:true,itens:[
+    'Novo módulo Geradores 3D no menu Ferramentas, com exportação em STL',
+    'Litofania: foto vira relevo, com espessura mínima/máxima, moldura, contraste e opção de espelhar',
+    'Chaveiro/placa com texto ou nome: relevo ou gravado, furo opcional, cantos e fontes; exporta também base e texto separados para 2 cores',
+    'QR Code em 3D: texto ou link, correção de erro, base e QR separados para 2 cores',
+    'Caixa organizadora: medidas, parede, cantos arredondados e divisórias em X e Y'
+  ]},
+  {v:'1.5.4',data:'04 DEZ 2026',titulo:'Estatísticas: A receber e Mais vendidos',itens:[
     'Painel "A Receber" em Estatísticas: total em aberto, agrupado por cliente, com o botão 💵 para registrar o pagamento ali mesmo',
     'Painel "Mais Vendidos": ranking das 5 peças com mais pedidos, com unidades e faturamento'
   ]},
@@ -4746,7 +4942,7 @@ const VTM_CHANGELOG=[
   ]}
 ];
 const VTM_ROADMAP=[
-  'Geradores 3D',
+  'Geradores 3D: tampa para a caixa, furo no QR Code e mais modelos',
   'Otimizador de Projetos',
   'Vitrine pública',
   'Paint (por último)',
@@ -4789,6 +4985,7 @@ const pageTitles={
   'links':['Links Úteis','Ferramentas / Links'],
   'nfc':['Tags NFC','Ferramentas / Leitura e Gravação NFC'],
   'cortador':['Cortador 3D','Ferramentas / Corte com Pinos e Encaixes'],
+  'geradores':['Geradores 3D','Ferramentas / Litofania, Texto, QR Code e Caixas'],
   'configuracoes':['Configurações','Sistema / Configurações'],
   'atualizacoes':['Atualizações','Sistema / Atualizações'],
   'meu-plano':['Meu Plano','Conta / Assinatura'],
@@ -4814,6 +5011,7 @@ function navigateTo(pageId,el){
   if(pageId==='historico-orcamentos')renderHistoricoOrcamentos();
   if(pageId==='colorlab'){ clInit(); }
   if(pageId==='cortador'){ VCut.open(); }
+  if(pageId==='geradores'){ VGer.open(); }
   if(pageId==='criador3d'){
     sizeCriador3DFrame();
     setTimeout(sizeCriador3DFrame,150);

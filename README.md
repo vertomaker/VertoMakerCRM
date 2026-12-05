@@ -15,7 +15,7 @@ Sistema de gestão para a operação de impressão 3D **Vertomaker**: tarefas, c
 |---|---|
 | Gestão | Painel de Controle, Tarefas, Clientes (funil Kanban), Estatísticas, Calendário, Estoque, Financeiro |
 | Orçamentos | Gerador de Orçamento, Histórico de Orçamentos |
-| Ferramentas | Calculadora 3D, Criador 3D, Catálogo de Peças, Misturador de Cores, VertoColor Lab, Prompts Bonecos, Links Úteis, Tags NFC, Cortador 3D |
+| Ferramentas | Calculadora 3D, Criador 3D, Catálogo de Peças, Misturador de Cores, VertoColor Lab, Prompts Bonecos, Links Úteis, Tags NFC, Cortador 3D, Geradores 3D |
 | Sistema | Configurações, Atualizações, Instalar App |
 
 ### Cortador 3D
@@ -34,6 +34,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 3. Registre a mesma versão na seção **Histórico de versões** abaixo.
 
 ## Histórico de versões
+
+### v1.6.0 — 04/12/2026
+- Novo módulo **Geradores 3D** (Ferramentas): litofania a partir de foto, chaveiro/placa com texto ou nome, QR Code em 3D e caixa organizadora com divisórias; exporta STL (texto e QR também em 2 peças para impressão em 2 cores)
 
 ### v1.5.4 — 04/12/2026
 - Estatísticas: painel "A Receber" (total em aberto por cliente, com botão 💵 para registrar o pagamento ali mesmo) e painel "Mais Vendidos" (top 5 peças por pedidos, com unidades e faturamento)
@@ -70,7 +73,7 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Em breve
 
-- Geradores 3D
+- Geradores 3D: tampa para a caixa, furo no QR Code e mais modelos
 - Otimizador de Projetos
 - Vitrine pública
 - Paint
