@@ -4331,10 +4331,19 @@ function assemble(nx,ny,W,D,cw,ch,pm,hm,base,layers,c1,name){
 }
 const FOPT=['Arial, sans-serif','Georgia, serif',"'Courier New', monospace",'Impact, sans-serif',"'Brush Script MT', cursive","'Comic Sans MS', cursive",'Verdana, sans-serif',"'Trebuchet MS', sans-serif","'Palatino Linotype', serif","'Lucida Handwriting', cursive","'Segoe Script', cursive",'Pacifico, cursive'].map(f=>`<option value="${f}">${f.split(',')[0].replace(/'/g,'')}</option>`).join('');
 let logoImg=null;
+// posição do furo: encostado na extremidade da máscara (lado e/d/c/b), na altura/posição onde ela mais se projeta
+function holePos(m,nx,ny,cw,ch,lado,pad,R){
+  let ext=lado==='e'||lado==='b'?1e9:-1e9;const pts=[];
+  const key=(i,j)=>lado==='e'||lado==='d'?i*cw:j*ch;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)if(m[j*nx+i]){const v=key(i+.5,j+.5);ext=(lado==='e'||lado==='b')?Math.min(ext,v):Math.max(ext,v);}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)if(m[j*nx+i]&&Math.abs(key(i+.5,j+.5)-ext)<1.5)pts.push(lado==='e'||lado==='d'?(j+.5)*ch:(i+.5)*cw);
+  pts.sort((a,b)=>a-b);const cross=pts[pts.length>>1],d=pad+R-1;
+  return lado==='e'?[ext-d,cross]:lado==='d'?[ext+d,cross]:lado==='c'?[cross,ext+d]:[cross,ext-d];
+}
 function genLogo(){
   if(!logoImg)throw new Error('Escolha uma imagem (PNG, JPG ou SVG) para começar.');
   const w=num('g-w'),th=num('g-th')/100,inv=$('g-inv').checked,est=$('g-est').value,pad=num('g-pad'),base=num('g-base'),rel=num('g-rel'),hole=$('g-furo').checked,hd=num('g-hd'),lado=$('g-lado').value;
-  const lh=w*logoImg.naturalHeight/logoImg.naturalWidth,hz=hole?hd+3.5:0,ex=lado==='e'||lado==='d'?hz:0,ey=lado==='c'||lado==='b'?hz:0;
+  const lh=w*logoImg.naturalHeight/logoImg.naturalWidth,hz=hole?hd+3.2:0,ex=lado==='e'||lado==='d'?hz:0,ey=lado==='c'||lado==='b'?hz:0;
   const W=w+2*pad+ex,D=lh+2*pad+ey;let cell=Math.max(num('g-res')||0.25,Math.sqrt(W*D/150000));
   const nx=Math.round(W/cell),ny=Math.round(D/cell),cw=W/nx,ch=D/ny,ox=pad+(lado==='e'?ex:0),oy=pad+(lado==='b'?ey:0);
   const cv=document.createElement('canvas');cv.width=nx;cv.height=ny;const c=cv.getContext('2d');
@@ -4343,12 +4352,12 @@ function genLogo(){
   const semFundo=tr>nx*ny*0.2,lm=new Uint8Array(nx*ny);
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const o=((ny-1-j)*nx+i)*4;if(a[o+3]<128)continue;
     const lum=(0.299*a[o]+0.587*a[o+1]+0.114*a[o+2])/255;lm[j*nx+i]=semFundo?(inv?0:1):((inv?lum>=th:lum<=th)?1:0);}
-  const hx=lado==='e'?hd/2+1.8:lado==='d'?W-hd/2-1.8:W/2,hy=lado==='c'?D-hd/2-1.8:lado==='b'?hd/2+1.8:D/2;
+  if(!lm.some(v=>v))throw new Error('Não achei o logo na imagem. Ajuste o limite ou use "inverter".');
+  const[hx,hy]=hole?holePos(lm,nx,ny,cw,ch,lado,pad,hd/2+1.6):[0,0];
   const hm=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2):new Uint8Array(nx*ny),ring=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2+1.6):new Uint8Array(nx*ny);
   let pm;
   if(est==='p'){const R=Math.min(3,W/2,D/2);pm=new Uint8Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)pm[j*nx+i]=inRR((i+.5)*cw,(j+.5)*ch,W,D,R)?1:0;}
-  else{const u=new Uint8Array(nx*ny);for(let n=0;n<u.length;n++)u[n]=lm[n]||ring[n]?1:0;pm=dilate(u,nx,ny,Math.max(1,Math.round(pad/cw)));}
-  if(!lm.some(v=>v))throw new Error('Não achei o logo na imagem. Ajuste o limite ou use "inverter".');
+  else{pm=dilate(lm,nx,ny,Math.max(1,Math.round(pad/cw)));for(let n=0;n<pm.length;n++)if(ring[n])pm[n]=1;}
   const r=assemble(nx,ny,W,D,cw,ch,pm,hm,base,[{m:lm,b:()=>base,t:rel,color:col('k2','#ffffff'),name:'logo'}],col('k1','#e63946'),'chaveiro-logo');
   r.aviso=semFundo?'Imagem com fundo transparente: usei a silhueta inteira.':'';return r;
 }
@@ -4356,7 +4365,7 @@ function genInicial(){
   const nome=$('i-nome').value||'Vitória',ini=($('i-ini').value||nome).trim().charAt(0).toUpperCase(),f1=$('i-f1').value,f2=$('i-f2').value;
   const ih=num('i-ih'),nh=num('i-nh'),pad=num('i-pad'),base=num('i-base'),rel=num('i-rel'),hole=$('i-furo').checked,hd=num('i-hd'),offx=num('i-nx')/100,offy=num('i-ny')/100;
   const cv=document.createElement('canvas'),c=cv.getContext('2d'),meas=(t,f)=>{c.font=`bold 100px ${f}`;const m=c.measureText(t),h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent||100;return{m,asc:m.actualBoundingBoxAscent,h};};
-  const A=meas(ini,f2),N=meas(nome,f1),ki=ih/A.h,kn=nh/N.h,iw=A.m.width*ki,nw=N.m.width*kn,hz=hole?hd+3.5:0;
+  const A=meas(ini,f2),N=meas(nome,f1),ki=ih/A.h,kn=nh/N.h,iw=A.m.width*ki,nw=N.m.width*kn,hz=hole?hd+3.2:0;
   const W=hz+Math.max(iw,nw)+2*pad,D=ih+2*pad;let cell=Math.max(num('i-res')||0.2,Math.sqrt(W*D/150000));
   const nx=Math.round(W/cell),ny=Math.round(D/cell),cw=W/nx,ch=D/ny,xc=hz+pad+Math.max(iw,nw)/2;
   cv.width=nx;cv.height=ny;
@@ -4364,9 +4373,10 @@ function genInicial(){
     const base0=(D-yCenterMm)+(A0.asc-(A0.h-A0.asc))*k/2;c.fillText(txt,(xCenter-wMm/2)/cw,base0/ch);
     const d=c.getImageData(0,0,nx,ny).data,m=new Uint8Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)m[j*nx+i]=d[((ny-1-j)*nx+i)*4+3]>110?1:0;return m;};
   const lm=ras(ini,f2,ki,A,iw,xc,D/2),nm=ras(nome,f1,kn,N,nw,xc+offx*iw,D/2+offy*ih);
-  const hx=hd/2+1.8,hm=hole?discMask(nx,ny,cw,ch,hx,D/2,hd/2):new Uint8Array(nx*ny),ring=hole?discMask(nx,ny,cw,ch,hx,D/2,hd/2+1.6):new Uint8Array(nx*ny);
-  const u=new Uint8Array(nx*ny);for(let n=0;n<u.length;n++)u[n]=lm[n]||nm[n]||ring[n]?1:0;
-  const pm=dilate(u,nx,ny,Math.max(1,Math.round(pad/cw)));
+  const u=new Uint8Array(nx*ny);for(let n=0;n<u.length;n++)u[n]=lm[n]||nm[n]?1:0;
+  const[hx,hy]=hole?holePos(u,nx,ny,cw,ch,'e',pad,hd/2+1.6):[0,0];
+  const hm=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2):new Uint8Array(nx*ny),ring=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2+1.6):new Uint8Array(nx*ny);
+  const pm=dilate(u,nx,ny,Math.max(1,Math.round(pad/cw)));for(let n=0;n<pm.length;n++)if(ring[n])pm[n]=1;
   return assemble(nx,ny,W,D,cw,ch,pm,hm,base,[{m:lm,b:()=>base,t:rel,color:col('k2','#ffffff'),name:'inicial'},{m:nm,b:n=>lm[n]?base+rel:base,t:rel,color:col('k3','#222222'),name:'nome'}],col('k1','#e63946'),'nome-inicial');
 }
 function loadQR(){
@@ -5116,7 +5126,10 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.7.0',data:'05 DEZ 2026',titulo:'Geradores inspirados na SuaFarm3D',novo:true,itens:[
+  {v:'1.7.1',data:'05 DEZ 2026',titulo:'Correção: furo do Chaveiro com Logo',novo:true,itens:[
+    'A base em volta do furo era cortada reta no limite da área de desenho; agora o furo fica encostado na ponta do logo, com argola redonda inteira, no Chaveiro com Logo e no Nome sobre a Inicial'
+  ]},
+  {v:'1.7.0',data:'05 DEZ 2026',titulo:'Geradores inspirados na SuaFarm3D',itens:[
     'Novo gerador Chaveiro com Logo: suba PNG, JPG ou SVG, escolha base no contorno ou lisa, posição do furo e cores; o logo vira relevo em 2 cores',
     'Novo gerador Nome sobre a Inicial: nome completo sobre uma letra grande, com fonte, posição e cor próprias, em 3 camadas',
     'Mais fontes no Chaveiro e nos novos geradores'

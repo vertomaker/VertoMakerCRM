@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.7.1 — 05/12/2026
+- Correção no Chaveiro com Logo e no Nome sobre a Inicial: a base em volta do furo não é mais cortada reta; o furo fica encostado na ponta do logo, com argola redonda inteira
+
 ### v1.7.0 — 05/12/2026
 - Geradores 3D: novo **Chaveiro com Logo** (PNG, JPG ou SVG, base no contorno ou lisa, furo em qualquer lado, 2 cores) e novo **Nome sobre a Inicial** (nome sobre letra grande, fontes e cores próprias, 3 camadas); mais fontes no Chaveiro
 
