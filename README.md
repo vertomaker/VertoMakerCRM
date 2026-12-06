@@ -35,6 +35,12 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.7.8 — 06/12/2026
+- Nome sobre a Inicial: disposição Separada com o nome levantado (vista para conferir o encaixe) além de lado a lado; bolinhas de cor rápidas em todos os Geradores 3D
+
+### v1.7.7 — 06/12/2026
+- Nome sobre a Inicial no estilo do MakerWorld: nome como placa de espessura constante apoiada no encaixe da inicial, estilo da inicial Sólido ou Contorno, disposição Separadas sem virar o nome e medidas padrão maiores
+
 ### v1.7.6 — 06/12/2026
 - Nome sobre a Inicial: encaixe com profundidade ajustável (com folga) em vez de recorte total, altura do nome acima da inicial ajustável, disposição Montada ou Separadas (nome de cabeça para baixo ao lado) e suavização de borda própria por peça, que corrige o serrilhado
 

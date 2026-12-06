@@ -1696,7 +1696,7 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
       <div><div class="section-title">🧰 Geradores 3D</div><div class="section-sub">PERSONALIZE, VEJA EM 3D E BAIXE EM 3MF COLORIDO OU STL</div></div>
       <button class="btn btn-ghost" onclick="navigateTo('criador3d',document.querySelector('.nav-item[onclick*=criador3d]'))">🧩 Mais modelos no Criador 3D</button>
     </div>
-    <style>.ger-sl{display:flex;gap:10px;align-items:center}.ger-sl input[type=range]{flex:1;min-width:0;accent-color:#e63946}.ger-sl .form-input{width:84px;flex:none}.ger-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}.ger-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-secondary)}.ger-sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);margin:12px 0 6px}.ger-dica{font-size:12px;color:var(--text-muted);margin-top:8px;line-height:1.5}.ger-gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ger-card{background:var(--bg-card,#1a1d27);border:1px solid var(--border);border-radius:14px;padding:20px;cursor:pointer;transition:transform .15s,border-color .15s}.ger-card:hover{transform:translateY(-3px);border-color:var(--accent,#6c8cff)}.ger-ic{font-size:38px}.ger-ct{font-size:17px;font-weight:700;margin:8px 0 4px}.ger-cd{font-size:13px;color:var(--text-muted);line-height:1.5}.ger-lay{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}</style>
+    <style>.ger-sw{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.ger-sw button{width:20px;height:20px;border-radius:50%;border:1px solid rgba(255,255,255,.3);cursor:pointer;padding:0}.ger-sl{display:flex;gap:10px;align-items:center}.ger-sl input[type=range]{flex:1;min-width:0;accent-color:#e63946}.ger-sl .form-input{width:84px;flex:none}.ger-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}.ger-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-secondary)}.ger-sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);margin:12px 0 6px}.ger-dica{font-size:12px;color:var(--text-muted);margin-top:8px;line-height:1.5}.ger-gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ger-card{background:var(--bg-card,#1a1d27);border:1px solid var(--border);border-radius:14px;padding:20px;cursor:pointer;transition:transform .15s,border-color .15s}.ger-card:hover{transform:translateY(-3px);border-color:var(--accent,#6c8cff)}.ger-ic{font-size:38px}.ger-ct{font-size:17px;font-weight:700;margin:8px 0 4px}.ger-cd{font-size:13px;color:var(--text-muted);line-height:1.5}.ger-lay{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}</style>
     <div id="ger-home" class="ger-gal"><div class="ger-card" onclick="VGer.setTab('texto')"><div class="ger-ic">🔤</div><div class="ger-ct">Chaveiro / Placa</div><div class="ger-cd">Nome ou texto com contorno, furo, cores e várias fontes.</div><span class="btn btn-primary" style="margin-top:12px;display:inline-block">Abrir</span></div><div class="ger-card" onclick="VGer.setTab('logo')"><div class="ger-ic">🖼️</div><div class="ger-ct">Chaveiro com Logo</div><div class="ger-cd">Suba um logo e ele vira chaveiro ou placa em 2 cores, com furo onde você quiser.</div><span class="btn btn-primary" style="margin-top:12px;display:inline-block">Abrir</span></div><div class="ger-card" onclick="VGer.setTab('inicial')"><div class="ger-ic">🅰️</div><div class="ger-ct">Nome sobre a Inicial</div><div class="ger-cd">Nome completo em cima de uma letra grande, com fontes e cores diferentes.</div><span class="btn btn-primary" style="margin-top:12px;display:inline-block">Abrir</span></div><div class="ger-card" onclick="VGer.setTab('qr')"><div class="ger-ic">▦</div><div class="ger-ct">QR Code 3D</div><div class="ger-cd">Link ou texto em relevo, com base clara e QR escuro.</div><span class="btn btn-primary" style="margin-top:12px;display:inline-block">Abrir</span></div><div class="ger-card" onclick="VGer.setTab('caixa')"><div class="ger-ic">📦</div><div class="ger-ct">Caixa organizadora</div><div class="ger-cd">Caixa com cantos arredondados e divisórias sob medida.</div><span class="btn btn-primary" style="margin-top:12px;display:inline-block">Abrir</span></div></div>
     <div id="ger-work" style="display:none">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><button class="btn btn-ghost" onclick="VGer.home()">← Todos os geradores</button><strong id="ger-tit" style="font-size:16px"></strong></div>
@@ -4317,6 +4317,12 @@ function dilate(src,nx,ny,R){const offs=[];for(let dy=-R;dy<=R;dy++)for(let dx=-
   const out=new Uint8Array(nx*ny);
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)if(src[j*nx+i])for(const[dx,dy]of offs){const X=i+dx,Y=j+dy;if(X>=0&&Y>=0&&X<nx&&Y<ny)out[Y*nx+X]=1;}
   return out;}
+function distBg(m,NX,NY){const d=new Float32Array(NX*NY),S=1.4142;for(let n=0;n<d.length;n++)d[n]=m[n]?1e9:0;
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const n=j*NX+i;if(!d[n])continue;let v=d[n];
+    if(i>0)v=Math.min(v,d[n-1]+1);if(j>0){v=Math.min(v,d[n-NX]+1);if(i>0)v=Math.min(v,d[n-NX-1]+S);if(i<NX-1)v=Math.min(v,d[n-NX+1]+S);}d[n]=v;}
+  for(let j=NY-1;j>=0;j--)for(let i=NX-1;i>=0;i--){const n=j*NX+i;if(!d[n])continue;let v=d[n];
+    if(i<NX-1)v=Math.min(v,d[n+1]+1);if(j<NY-1){v=Math.min(v,d[n+NX]+1);if(i<NX-1)v=Math.min(v,d[n+NX+1]+S);if(i>0)v=Math.min(v,d[n+NX-1]+S);}d[n]=v;}
+  return d;}
 const discMask=(nx,ny,cw,ch,x,y,r)=>{const m=new Uint8Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)if(Math.hypot((i+.5)*cw-x,(j+.5)*ch-y)<=r)m[j*nx+i]=1;return m;};
 // monta base + camadas coloridas sobre ela; layers:[{m,b(n),t,color,name}]
 function assemble(nx,ny,W,D,cw,ch,pm,hm,base,layers,c1,name,nb){
@@ -4376,7 +4382,8 @@ function genInicial(){
     const d=c.getImageData(0,0,NX,NY).data,m=new Uint8Array(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)m[j*NX+i]=d[((NY-1-j)*NX+i)*4+3]>110?1:0;return m;};
   if(modo==='e'){ // duas peças: a inicial tem um encaixe (com folga) na forma do nome, e o nome entra nele, em alta resolução
     const sc=nx*ny*16<=4.5e6?4:nx*ny*9<=4.5e6?3:2,NX=nx*sc,NY=ny*sc,cs=cw/sc,hs=ch/sc;
-    const lH=ras(ini,f2,ki,A,iw,xc,yc,sc),nH=ras(nome,f1,kn,N,nw,xc+xn,yc+yn,sc);
+    let lH=ras(ini,f2,ki,A,iw,xc,yc,sc);const nH=ras(nome,f1,kn,N,nw,xc+xn,yc+yn,sc);
+    if($('i-est').value==='c'){const dd=distBg(lH,NX,NY),Rc=Math.max(1,num('i-cw')/cs);lH=lH.map((v,n)=>v&&dd[n]<=Rc?1:0);}
     const ti=num('i-ti'),pd=Math.max(0,Math.min(num('i-pd'),ti)),na=num('i-na'),T=ti+na,z0=ti-pd,fol=num('i-fol');
     const R=fol>0?Math.max(1,Math.round(fol/Math.min(cs,hs))):0,cut=R?dilate(nH,NX,NY,R):nH;
     const cover=H=>{const o=new Float32Array(nx*ny),k=1/(sc*sc);for(let j=0;j<NY;j++){const oj=Math.floor(j/sc)*nx;for(let i=0;i<NX;i++)if(H[j*NX+i])o[oj+Math.floor(i/sc)]+=k;}return o;};
@@ -4388,11 +4395,12 @@ function genInicial(){
     const cS=cover(sil),cP=cover(pk),cN=cover(nn),sB=bin(cS),pB=bin(cP),thru=z0<=1e-6;
     const r=assemble(nx,ny,W,D,cw,ch,new Uint8Array(nx*ny).fill(1),new Uint8Array(nx*ny),0,[
       {m:sB.map((v,n)=>v&&!(thru&&pB[n])?1:0),covs:thru?[cover(sol)]:[cS,cP],b:()=>0,t:n=>pB[n]?z0:ti,color:col('k2','#ffffff'),name:'inicial'},
-      {m:bin(cN),cov:cN,b:n=>sB[n]?z0:0,t:n=>T-(sB[n]?z0:0),color:col('k3','#222222'),name:'nome'}],col('k1','#e63946'),'nome-inicial',true);
-    if($('i-disp').value==='s'){ // separadas: o nome vai ao lado, de cabeça para baixo (face de cima na mesa)
-      const pn=r.parts.find(q=>q.name==='nome'),g=pn.g,B2=new Float32Array(nx*ny),H2=new Float32Array(nx*ny);
-      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const n=j*nx+i;if(g.H[n]>0){const n2=j*nx+(nx-1-i);B2[n2]=0;H2[n2]=T-g.B[n];}}
-      const w=g.warp;pn.g=shiftX({xs:g.xs,ys:g.ys,B:B2,H:H2,warp:w?((x,y)=>{const q=w(W-x,y);return[W-q[0],q[1]];}):undefined},W+10);
+      {m:bin(cN),cov:cN,b:()=>z0,t:()=>T-z0,color:col('k3','#222222'),name:'nome'}],col('k1','#e63946'),'nome-inicial',true);
+    if($('i-disp').value==='s'){ // separadas: o nome desce para a mesa e vai ao lado da inicial
+      const pn=r.parts.find(q=>q.name==='nome'),g=pn.g;for(let n=0;n<nx*ny;n++)if(g.H[n]>0){g.H[n]-=g.B[n];g.B[n]=0;}
+      pn.g=shiftX(g,W+10);
+    }else if($('i-disp').value==='v'){ // vista explodida: o nome sobe acima da inicial
+      const pn=r.parts.find(q=>q.name==='nome'),g=pn.g,lift=T+10;for(let n=0;n<nx*ny;n++)if(g.H[n]>0){g.B[n]+=lift;g.H[n]+=lift;}
     }
     return r;
   }
@@ -4533,13 +4541,14 @@ async function show3d(parts){
 function fit(){if(!V3)return;const w=$('ger-3d').clientWidth||360;V3.r.setSize(w,Math.min(460,Math.max(300,w*0.8)),false);V3.cam.aspect=w/Math.min(460,Math.max(300,w*0.8));V3.cam.updateProjectionMatrix();V3.upd();}
 
 // ---- interface
-const RG={'g-w':[10,150,1],'g-th':[0,100,1],'g-pad':[0,10,0.1],'g-base':[0.4,8,0.1],'g-rel':[0.2,5,0.1],'g-res':[0.1,0.6,0.05],'g-hd':[2,10,0.5],'i-ih':[10,150,1],'i-nh':[5,100,1],'i-ti':[1,20,0.5],'i-pd':[0,20,0.5],'i-na':[0,15,0.5],'i-fol':[0,0.6,0.05],'i-nx':[-100,100,1],'i-ny':[-100,100,1],'i-pad':[0,10,0.1],'i-base':[0.4,8,0.1],'i-rel':[0.2,5,0.1],'i-res':[0.1,0.5,0.05],'i-hd':[2,10,0.5],'t-fs':[4,60,0.5],'t-pad':[0,10,0.1],'t-base':[0.4,8,0.1],'t-rel':[0.2,5,0.1],'t-hd':[2,10,0.5],'t-res':[0.1,0.5,0.05],'q-w':[20,150,1],'q-base':[0.4,6,0.1],'q-rel':[0.2,3,0.1],'q-qz':[0,6,1],'c-w':[20,250,1],'c-d':[20,250,1],'c-h':[10,150,1],'c-wall':[1,6,0.1],'c-fl':[0.8,6,0.1],'c-r':[0,30,0.5],'c-nx':[0,6,1],'c-ny':[0,6,1],'c-t':[0.6,3,0.1],'c-pct':[10,100,1],'c-tol':[0,0.8,0.05],'c-lt':[1,5,0.1],'c-pin':[1.5,4,0.1]};
+const RG={'g-w':[10,150,1],'g-th':[0,100,1],'g-pad':[0,10,0.1],'g-base':[0.4,8,0.1],'g-rel':[0.2,5,0.1],'g-res':[0.1,0.6,0.05],'g-hd':[2,10,0.5],'i-ih':[10,200,1],'i-nh':[5,150,1],'i-ti':[1,40,0.5],'i-cw':[1,20,0.5],'i-pd':[0,30,0.5],'i-na':[0,15,0.5],'i-fol':[0,0.6,0.05],'i-nx':[-100,100,1],'i-ny':[-100,100,1],'i-pad':[0,10,0.1],'i-base':[0.4,8,0.1],'i-rel':[0.2,5,0.1],'i-res':[0.1,0.5,0.05],'i-hd':[2,10,0.5],'t-fs':[4,60,0.5],'t-pad':[0,10,0.1],'t-base':[0.4,8,0.1],'t-rel':[0.2,5,0.1],'t-hd':[2,10,0.5],'t-res':[0.1,0.5,0.05],'q-w':[20,150,1],'q-base':[0.4,6,0.1],'q-rel':[0.2,3,0.1],'q-qz':[0,6,1],'c-w':[20,250,1],'c-d':[20,250,1],'c-h':[10,150,1],'c-wall':[1,6,0.1],'c-fl':[0.8,6,0.1],'c-r':[0,30,0.5],'c-nx':[0,6,1],'c-ny':[0,6,1],'c-t':[0.6,3,0.1],'c-pct':[10,100,1],'c-tol':[0,0.8,0.05],'c-lt':[1,5,0.1],'c-pin':[1.5,4,0.1]};
 const fld=(id,lb,v,ex)=>{
   if(ex||!RG[id])return `<label class="ger-f"><span>${lb}</span><input class="form-input" id="${id}" value="${v}" ${ex||'type="number" step="any"'} oninput="VGer.genD()"></label>`;
   const[mn,mx,st]=RG[id];
   return `<label class="ger-f"><span>${lb}</span><div class="ger-sl"><input type="range" id="${id}-r" min="${Math.min(mn,v)}" max="${Math.max(mx,v)}" step="${st}" value="${v}" oninput="VGer.sl('${id}',this.value)"><input class="form-input" id="${id}" value="${v}" type="number" step="any" oninput="VGer.sn('${id}')"></div></label>`;};
 const chk=(id,lb,on)=>`<label class="ger-f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="${id}" ${on?'checked':''} onchange="VGer.gen()"><span>${lb}</span></label>`;
-const clr=(id,lb,v)=>`<label class="ger-f"><span>${lb}</span><input type="color" id="${id}" value="${v}" oninput="VGer.cor()" style="width:100%;height:36px;border:1px solid var(--border);border-radius:8px;background:none;padding:2px"></label>`;
+const SWC=['#ffffff','#000000','#0094ff','#0a2a8a','#e8212b','#ff6a13','#ffc20e','#13a84a','#ff4f87','#8a8a85','#9b1c31','#7fd1d6'];
+const clr=(id,lb,v)=>`<div class="ger-f"><label class="ger-f" style="margin:0"><span>${lb}</span><input type="color" id="${id}" value="${v}" oninput="VGer.cor()" style="width:100%;height:36px;border:1px solid var(--border);border-radius:8px;background:none;padding:2px"></label><div class="ger-sw">${SWC.map(h=>`<button type="button" title="${h}" style="background:${h}" onclick="VGer.setc('${id}','${h}')"></button>`).join('')}</div></div>`;
 const sel=(id,lb,opts)=>`<label class="ger-f"><span>${lb}</span><select class="form-input" id="${id}" onchange="VGer.gen()">${opts}</select></label>`;
 const sec=(t,h)=>`<div class="ger-sec">${t}</div><div class="ger-grid">${h}</div>`;
 const PANEL={
@@ -4549,8 +4558,8 @@ const PANEL={
     ${sec('Furo',sel('g-lado','Posição do furo','<option value="e">Esquerda</option><option value="d">Direita</option><option value="c">Em cima</option><option value="b">Embaixo</option>')+fld('g-hd','Furo (mm)',4))}
     ${sec('Cores',clr('k1','Base','#e63946')+clr('k2','Logo','#ffffff'))}${chk('g-furo','Furo para argola',true)}
     <div class="ger-dica">Funciona melhor com logo de uma cor só. Em imagem com fundo transparente o app usa a silhueta; em JPG com fundo branco ele separa pelo limite claro/escuro.</div>`,
-  inicial:()=>`${sec('Textos',sel('i-disp','Disposição','<option value="m">Montada (como fica pronta)</option><option value="s">Separadas (para imprimir e encaixar)</option>')+sel('i-modo','Modelo','<option value="e">Duas peças encaixadas (nome atravessa a inicial)</option><option value="c">Com base, nome rente à inicial</option><option value="s">Com base, nome por cima</option>')+fld('i-nome','Nome','Vitória','type="text"')+fld('i-ini','Inicial (vazio = 1ª letra)','','type="text" maxlength="1"')+sel('i-f1','Fonte do nome',FOPT.replace('value="Pacifico, cursive"','value="Pacifico, cursive" selected'))+sel('i-f2','Fonte da inicial',FOPT.replace('value="Archivo Black, sans-serif"','value="Archivo Black, sans-serif" selected')))}
-    ${sec('Medidas',fld('i-ih','Altura da inicial (mm)',40)+fld('i-nh','Altura do nome (mm)',16)+fld('i-ti','Espessura da inicial (mm)',6)+fld('i-pd','Profundidade do encaixe (mm)',3)+fld('i-na','Altura do nome acima da inicial (mm)',2)+fld('i-fol','Folga do encaixe (mm)',0.15)+fld('i-nx','Nome: posição horizontal (%)',0)+fld('i-ny','Nome: posição vertical (%)',0)+fld('i-pad','Borda da base (mm)',3)+fld('i-base','Espessura da base (mm)',2)+fld('i-rel','Relevo por camada (mm)',1)+fld('i-res','Detalhe (mm)',0.2))}
+  inicial:()=>`${sec('Textos',sel('i-disp','Disposição','<option value="m">Montada (como fica pronta)</option><option value="v">Separada: nome levantado (para ver o encaixe)</option><option value="s">Separada: lado a lado (para imprimir)</option>')+sel('i-modo','Modelo','<option value="e">Duas peças encaixadas (nome atravessa a inicial)</option><option value="c">Com base, nome rente à inicial</option><option value="s">Com base, nome por cima</option>')+fld('i-nome','Nome','Vitória','type="text"')+fld('i-ini','Inicial (vazio = 1ª letra)','','type="text" maxlength="1"')+sel('i-f1','Fonte do nome',FOPT.replace('value="Pacifico, cursive"','value="Pacifico, cursive" selected'))+sel('i-f2','Fonte da inicial',FOPT.replace('value="Archivo Black, sans-serif"','value="Archivo Black, sans-serif" selected')))}
+    ${sec('Medidas',sel('i-est','Estilo da inicial','<option value="s">Sólido</option><option value="c">Contorno</option>')+fld('i-cw','Largura do contorno (mm)',5)+fld('i-ih','Altura da inicial (mm)',60)+fld('i-nh','Altura do nome (mm)',24)+fld('i-ti','Espessura da inicial (mm)',12)+fld('i-pd','Profundidade do encaixe (mm)',6)+fld('i-na','Altura do nome acima da inicial (mm)',4)+fld('i-fol','Folga do encaixe (mm)',0.15)+fld('i-nx','Nome: posição horizontal (%)',0)+fld('i-ny','Nome: posição vertical (%)',0)+fld('i-pad','Borda da base (mm)',3)+fld('i-base','Espessura da base (mm)',2)+fld('i-rel','Relevo por camada (mm)',1)+fld('i-res','Detalhe (mm)',0.2))}
     ${sec('Cores',clr('k1','Base (só nos modelos com base)','#e63946')+clr('k2','Inicial','#d6247f')+clr('k3','Nome','#ffffff'))}${sec('Furo',fld('i-hd','Furo (mm)',4))}${chk('i-furo','Furo para chaveiro',false)}`,
   texto:()=>`${sec('Texto',fld('t-txt','Texto ou nome','Vertomaker','type="text"')+`<label class="ger-f"><span>Fonte</span><select class="form-input" id="t-fonte" onchange="VGer.gen()">${FOPT}</select></label>`+fld('t-fs','Altura do texto (mm)',10))}
     ${sec('Placa',`<label class="ger-f"><span>Formato</span><select class="form-input" id="t-cant" onchange="VGer.gen()"><option value="c" selected>Contorno nas letras</option><option value="0">Pílula</option><option value="3">Arredondado</option><option value="0.01">Retangular</option></select></label>`+fld('t-pad','Margem / contorno (mm)',2.5)+fld('t-base','Espessura da base (mm)',2)+fld('t-rel','Relevo / profundidade (mm)',1)+fld('t-hd','Furo (mm)',4)+fld('t-res','Detalhe (mm)',0.2))}
@@ -4570,7 +4579,7 @@ const PANEL={
 const PRESETS={
   texto:[{n:'Nome com contorno',v:{'t-cant':'c','t-pad':2.5,'t-base':2,'t-rel':1,'k1':'#e63946','k2':'#ffffff'}},{n:'Placa de porta',v:{'t-cant':'3','t-pad':5,'t-base':2.4,'t-rel':1.2,'t-fs':16,'k1':'#1d3557','k2':'#f1faee'}},{n:'Pílula clean',v:{'t-cant':'0','t-pad':3,'t-base':2,'t-rel':0.8,'k1':'#f4d35e','k2':'#222222'}}],
   logo:[{n:'Logo pequeno (chaveiro)',v:{'g-w':40,'g-pad':2,'g-base':2,'g-rel':1}},{n:'Logo grande (placa)',v:{'g-w':80,'g-pad':3,'g-base':2.4,'g-rel':1.2}}],
-  inicial:[{n:'Enfeite de mesa',v:{'i-ih':80,'i-nh':32,'i-ti':8,'i-pd':4,'i-na':3}},{n:'Chaveiro pequeno',v:{'i-ih':35,'i-nh':14,'i-ti':4,'i-pd':2,'i-na':1.5,'i-hd':4}}],
+  inicial:[{n:'Enfeite de mesa',v:{'i-ih':100,'i-nh':40,'i-ti':15,'i-pd':8,'i-na':5,'i-est':'s'}},{n:'Chaveiro pequeno',v:{'i-ih':35,'i-nh':14,'i-ti':4,'i-pd':2,'i-na':1.5,'i-hd':4,'i-est':'s'}}],
   qr:[{n:'Instagram / link',v:{'q-w':45,'q-qz':2}},{n:'Cartão grande',v:{'q-w':70,'q-qz':3}}],
   caixa:[{n:'Caixa com tampa de encaixe',v:{'c-w':100,'c-d':70,'c-h':35,'c-nx':1,'c-ny':0,'c-tipo':'encaixe','c-r':6}},{n:'Caixa de cartas (deslizante)',v:{'c-w':70,'c-d':95,'c-h':30,'c-nx':0,'c-ny':0,'c-tipo':'slide','c-wall':2.4}},{n:'Joalheria com dobradiça',v:{'c-w':80,'c-d':60,'c-h':30,'c-nx':0,'c-ny':0,'c-tipo':'hinge'}},{n:'Gaveta 3×2 sem tampa',v:{'c-w':150,'c-d':100,'c-h':35,'c-nx':2,'c-ny':1,'c-tipo':'nenhuma','c-r':6}}]
 };
@@ -4598,6 +4607,7 @@ async function gen(){
 }
 let tG=null;
 function genD(){if(tG)return;tG=setTimeout(()=>{tG=null;gen();},180);}
+function setc(id,h){$(id).value=h;cor();}
 function sync(id){const r=$(id+'-r');if(!r)return;const v=+$(id).value;if(v>+r.max)r.max=v;if(v<+r.min)r.min=v;r.value=v;}
 function sl(id,v){$(id).value=v;genD();}
 function sn(id){sync(id);genD();}
@@ -4614,7 +4624,7 @@ function logo(inp){const f=inp.files&&inp.files[0];if(!f)return;const im=new Ima
 function fontes(){if(!document.getElementById('vger-fonts')){const l=document.createElement('link');l.id='vger-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Pacifico&family=Archivo+Black&family=Lobster&family=Bebas+Neue&display=swap';document.head.appendChild(l);}
   Promise.all(['Pacifico','Archivo Black','Lobster','Bebas Neue'].map(f=>document.fonts.load('100px "'+f+'"'))).then(()=>{if(tab==='texto'||tab==='inicial')gen();}).catch(()=>{});}
 function open(){fontes();if(V3)setTimeout(fit,50);}
-return{open,home,setTab,preset,gen,genD,sl,sn,cor,baixar,logo,_t:{genLogo,genInicial,assemble,dilate,genCaixa,genTexto,smoothWarp,buildMesh,writeSTL,axis,inRR,to3mf,zip}};
+return{open,home,setTab,preset,gen,genD,sl,sn,cor,setc,baixar,logo,_t:{genLogo,genInicial,assemble,dilate,genCaixa,genTexto,smoothWarp,buildMesh,writeSTL,axis,inRR,to3mf,zip}};
 })();
 
 // ===================== CORTADOR 3D (módulo nativo) =====================
@@ -5168,7 +5178,16 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.7.6',data:'06 DEZ 2026',titulo:'Nome sobre a Inicial: encaixe com profundidade',novo:true,itens:[
+  {v:'1.7.8',data:'06 DEZ 2026',titulo:'Vista separada e cores rápidas',novo:true,itens:[
+    'Nome sobre a Inicial: nova disposição Separada com o nome levantado acima da inicial, como no MakerWorld, para ver o encaixe; a opção lado a lado continua para imprimir',
+    'Bolinhas de cor rápidas ao lado de cada seletor de cor, em todos os Geradores 3D'
+  ]},
+  {v:'1.7.7',data:'06 DEZ 2026',titulo:'Nome sobre a Inicial no estilo do MakerWorld',itens:[
+    'O nome agora é uma placa de espessura constante, apoiada no encaixe da inicial e saindo por cima dela, em vez de descer até a mesa fora da letra',
+    'Estilo da inicial: Sólido ou Contorno, com largura do contorno ajustável',
+    'Disposição Separadas: o nome desce para a mesa e fica ao lado da inicial, sem virar; medidas padrão maiores (inicial de 60 mm, 12 mm de espessura)'
+  ]},
+  {v:'1.7.6',data:'06 DEZ 2026',titulo:'Nome sobre a Inicial: encaixe com profundidade',itens:[
     'A inicial agora tem um encaixe com profundidade ajustável (com folga) e o nome entra nele, sem atravessar a letra; a altura do nome acima da inicial também é ajustável',
     'Disposição Montada (como fica pronta) ou Separadas (nome de cabeça para baixo ao lado, para imprimir e encaixar)',
     'Serrilhado corrigido: cada peça passou a ter a própria suavização de borda, sem uma estragar a outra'
