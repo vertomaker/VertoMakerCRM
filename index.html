@@ -1696,7 +1696,7 @@ input[type=range].cl-slider{accent-color:var(--accent2);width:100%;}
       <div><div class="section-title">🧰 Geradores 3D</div><div class="section-sub">PERSONALIZE, VEJA EM 3D E BAIXE EM 3MF COLORIDO OU STL</div></div>
       <button class="btn btn-ghost" onclick="navigateTo('criador3d',document.querySelector('.nav-item[onclick*=criador3d]'))">🧩 Mais modelos no Criador 3D</button>
     </div>
-    <style>.ger-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}.ger-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-secondary)}.ger-sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);margin:12px 0 6px}.ger-dica{font-size:12px;color:var(--text-muted);margin-top:8px;line-height:1.5}.ger-gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ger-card{background:var(--bg-card,#1a1d27);border:1px solid var(--border);border-radius:14px;padding:20px;cursor:pointer;transition:transform .15s,border-color .15s}.ger-card:hover{transform:translateY(-3px);border-color:var(--accent,#6c8cff)}.ger-ic{font-size:38px}.ger-ct{font-size:17px;font-weight:700;margin:8px 0 4px}.ger-cd{font-size:13px;color:var(--text-muted);line-height:1.5}.ger-lay{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}</style>
+    <style>.ger-sl{display:flex;gap:10px;align-items:center}.ger-sl input[type=range]{flex:1;min-width:0;accent-color:#e63946}.ger-sl .form-input{width:84px;flex:none}.ger-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}.ger-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-secondary)}.ger-sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);margin:12px 0 6px}.ger-dica{font-size:12px;color:var(--text-muted);margin-top:8px;line-height:1.5}.ger-gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ger-card{background:var(--bg-card,#1a1d27);border:1px solid var(--border);border-radius:14px;padding:20px;cursor:pointer;transition:transform .15s,border-color .15s}.ger-card:hover{transform:translateY(-3px);border-color:var(--accent,#6c8cff)}.ger-ic{font-size:38px}.ger-ct{font-size:17px;font-weight:700;margin:8px 0 4px}.ger-cd{font-size:13px;color:var(--text-muted);line-height:1.5}.ger-lay{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}</style>
     <div id="ger-home" class="ger-gal"><div class="ger-card" onclick="VGer.setTab('texto')"><div class="ger-ic">🔤</div><div class="ger-ct">Chaveiro / Placa</div><div class="ger-cd">Nome ou texto com contorno, furo, cores e várias fontes.</div><span class="btn btn-primary" style="margin-top:12px;display:inline-block">Abrir</span></div><div class="ger-card" onclick="VGer.setTab('logo')"><div class="ger-ic">🖼️</div><div class="ger-ct">Chaveiro com Logo</div><div class="ger-cd">Suba um logo e ele vira chaveiro ou placa em 2 cores, com furo onde você quiser.</div><span class="btn btn-primary" style="margin-top:12px;display:inline-block">Abrir</span></div><div class="ger-card" onclick="VGer.setTab('inicial')"><div class="ger-ic">🅰️</div><div class="ger-ct">Nome sobre a Inicial</div><div class="ger-cd">Nome completo em cima de uma letra grande, com fontes e cores diferentes.</div><span class="btn btn-primary" style="margin-top:12px;display:inline-block">Abrir</span></div><div class="ger-card" onclick="VGer.setTab('qr')"><div class="ger-ic">▦</div><div class="ger-ct">QR Code 3D</div><div class="ger-cd">Link ou texto em relevo, com base clara e QR escuro.</div><span class="btn btn-primary" style="margin-top:12px;display:inline-block">Abrir</span></div><div class="ger-card" onclick="VGer.setTab('caixa')"><div class="ger-ic">📦</div><div class="ger-ct">Caixa organizadora</div><div class="ger-cd">Caixa com cantos arredondados e divisórias sob medida.</div><span class="btn btn-primary" style="margin-top:12px;display:inline-block">Abrir</span></div></div>
     <div id="ger-work" style="display:none">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><button class="btn btn-ghost" onclick="VGer.home()">← Todos os geradores</button><strong id="ger-tit" style="font-size:16px"></strong></div>
@@ -4254,10 +4254,10 @@ const col=(id,d)=>$(id)?$(id).value:d;
 const P1=(g,c,n)=>[{g,color:c,name:n}];
 // suaviza contornos de máscaras raster: cada vértice de borda é levado ao contorno suave (campo borrado = 0,5); devolve função de warp por posição
 function smoothWarp(masks,nx,ny,cw,ch){
-  const VX=nx+1,dX=new Float32Array(VX*(ny+1)),dY=new Float32Array(VX*(ny+1)),lim=0.6*Math.min(cw,ch),done=new Uint8Array(VX*(ny+1));
-  for(const M of masks){
-    let a=Float32Array.from(M);
-    for(let it=0;it<2;it++){
+  const VX=nx+1,dX=new Float32Array(VX*(ny+1)),dY=new Float32Array(VX*(ny+1)),done=new Uint8Array(VX*(ny+1));
+  for(const MM of masks){
+    const cov=MM.cov,M=cov?Uint8Array.from(cov,v=>v>=0.5?1:0):MM,lim=(cov?0.8:0.6)*Math.min(cw,ch);let a=cov?cov:Float32Array.from(M);
+    for(let it=0;it<(cov?0:2);it++){
       const b=new Float32Array(nx*ny),c=new Float32Array(nx*ny);
       for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)b[j*nx+i]=(2*a[j*nx+i]+(i>0?a[j*nx+i-1]:0)+(i<nx-1?a[j*nx+i+1]:0))/4;
       for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)c[j*nx+i]=(2*b[j*nx+i]+(j>0?b[(j-1)*nx+i]:0)+(j<ny-1?b[(j+1)*nx+i]:0))/4;
@@ -4326,7 +4326,7 @@ function assemble(nx,ny,W,D,cw,ch,pm,hm,base,layers,c1,name,nb){
   for(const L of layers){const g=mk(),m=new Uint8Array(nx*ny);
     for(let n=0;n<nx*ny;n++)if(plate[n]&&L.m[n]){m[n]=1;g.B[n]=L.b(n);g.H[n]=L.b(n)+L.t;G.H[n]=Math.max(G.H[n],g.H[n]);}
     if(!m.some(v=>v))continue;
-    parts.push({g,color:L.color,name:L.name});masks.push(m);grids.push(g);}
+    parts.push({g,color:L.color,name:L.name});masks.push(L.cov?{cov:L.cov}:m);grids.push(g);}
   const sw=smoothWarp(masks,nx,ny,cw,ch);grids.forEach(g=>g.warp=sw);
   return{g:G,name,parts};
 }
@@ -4370,20 +4370,25 @@ function genInicial(){
   const xn=offx*iw,yn=offy*ih,x0=Math.min(-iw/2,xn-nw/2),x1=Math.max(iw/2,xn+nw/2),y0=Math.min(-ih/2,yn-nh/2),y1=Math.max(ih/2,yn+nh/2);
   const W=hz+(x1-x0)+2*pad,D=(y1-y0)+2*pad;let cell=Math.max(num('i-res')||0.2,Math.sqrt(W*D/150000));
   const nx=Math.round(W/cell),ny=Math.round(D/cell),cw=W/nx,ch=D/ny,xc=hz+pad-x0,yc=pad-y0;
-  cv.width=nx;cv.height=ny;
-  const ras=(txt,f,k,A0,wMm,xCenter,yCenterMm)=>{c.clearRect(0,0,nx,ny);c.font=`bold ${100*k/cw}px ${f}`;c.fillStyle='#000';
-    const base0=(D-yCenterMm)+(A0.asc-(A0.h-A0.asc))*k/2;c.fillText(txt,(xCenter-wMm/2)/cw,base0/ch);
-    const d=c.getImageData(0,0,nx,ny).data,m=new Uint8Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)m[j*nx+i]=d[((ny-1-j)*nx+i)*4+3]>110?1:0;return m;};
+  const ras=(txt,f,k,A0,wMm,xCenter,yCenterMm,sc)=>{sc=sc||1;const NX=nx*sc,NY=ny*sc,cs=cw/sc,hs=ch/sc;cv.width=NX;cv.height=NY;c.font=`bold ${100*k/cs}px ${f}`;c.fillStyle='#000';
+    const base0=(D-yCenterMm)+(A0.asc-(A0.h-A0.asc))*k/2;c.fillText(txt,(xCenter-wMm/2)/cs,base0/hs);
+    const d=c.getImageData(0,0,NX,NY).data,m=new Uint8Array(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)m[j*NX+i]=d[((NY-1-j)*NX+i)*4+3]>110?1:0;return m;};
+  if(modo==='e'){ // duas peças soltas, feitas em alta resolução: o nome atravessa a inicial e encaixa num recorte dela
+    const sc=nx*ny*16<=4.5e6?4:nx*ny*9<=4.5e6?3:2,NX=nx*sc,NY=ny*sc,cs=cw/sc,hs=ch/sc;
+    const lH=ras(ini,f2,ki,A,iw,xc,yc,sc),nH=ras(nome,f1,kn,N,nw,xc+xn,yc+yn,sc);
+    const fol=num('i-fol'),R=fol>0?Math.max(1,Math.round(fol/Math.min(cs,hs))):0,cut=R?dilate(nH,NX,NY,R):nH;
+    const cover=H=>{const o=new Float32Array(nx*ny),k=1/(sc*sc);for(let j=0;j<NY;j++){const oj=Math.floor(j/sc)*nx;for(let i=0;i<NX;i++)if(H[j*NX+i])o[oj+Math.floor(i/sc)]+=k;}return o;};
+    const bin=v=>Uint8Array.from(v,x=>x>=0.5?1:0);
+    let hx=0,hy=0;if(hole){[hx,hy]=holePos(bin(cover(lH)),nx,ny,cw,ch,'e',0,hd/2+1.6);}
+    const hH=hole?discMask(NX,NY,cs,hs,hx,hy,hd/2):null,rH=hole?discMask(NX,NY,cs,hs,hx,hy,hd/2+1.6):null;
+    const li=new Uint8Array(NX*NY),nn=new Uint8Array(NX*NY);
+    for(let n=0;n<li.length;n++){const h=hole&&hH[n];li[n]=!h&&(lH[n]||(hole&&rH[n]))&&!cut[n]?1:0;nn[n]=!h&&nH[n]?1:0;}
+    const cl=cover(li),cn=cover(nn);
+    return assemble(nx,ny,W,D,cw,ch,new Uint8Array(nx*ny).fill(1),new Uint8Array(nx*ny),0,[{m:bin(cl),cov:cl,b:()=>0,t:num('i-ti'),color:col('k2','#ffffff'),name:'inicial'},{m:bin(cn),cov:cn,b:()=>0,t:num('i-tn'),color:col('k3','#222222'),name:'nome'}],col('k1','#e63946'),'nome-inicial',true);
+  }
   const lm=ras(ini,f2,ki,A,iw,xc,yc),nm=ras(nome,f1,kn,N,nw,xc+xn,yc+yn);
   const u=new Uint8Array(nx*ny);for(let n=0;n<u.length;n++)u[n]=lm[n]||nm[n]?1:0;
   const zero=()=>new Uint8Array(nx*ny);
-  if(modo==='e'){ // duas peças soltas: o nome atravessa a inicial e encaixa num recorte dela
-    const fol=num('i-fol'),R=fol>0?Math.max(1,Math.round(fol/Math.min(cw,ch))):0,cut=R?dilate(nm,nx,ny,R):nm;
-    const[hx,hy]=hole?holePos(lm,nx,ny,cw,ch,'e',0,hd/2+1.6):[0,0];
-    const hm=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2):zero(),ring=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2+1.6):zero();
-    const li=lm.map((v,n)=>(v||ring[n])&&!cut[n]?1:0),all=new Uint8Array(nx*ny).fill(1);
-    return assemble(nx,ny,W,D,cw,ch,all,hm,0,[{m:li,b:()=>0,t:num('i-ti'),color:col('k2','#ffffff'),name:'inicial'},{m:nm,b:()=>0,t:num('i-tn'),color:col('k3','#222222'),name:'nome'}],col('k1','#e63946'),'nome-inicial',true);
-  }
   const[hx,hy]=hole?holePos(u,nx,ny,cw,ch,'e',pad,hd/2+1.6):[0,0];
   const hm=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2):zero(),ring=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2+1.6):zero();
   const pm=dilate(u,nx,ny,Math.max(1,Math.round(pad/cw)));for(let n=0;n<pm.length;n++)if(ring[n])pm[n]=1;
@@ -4518,7 +4523,11 @@ async function show3d(parts){
 function fit(){if(!V3)return;const w=$('ger-3d').clientWidth||360;V3.r.setSize(w,Math.min(460,Math.max(300,w*0.8)),false);V3.cam.aspect=w/Math.min(460,Math.max(300,w*0.8));V3.cam.updateProjectionMatrix();V3.upd();}
 
 // ---- interface
-const fld=(id,lb,v,ex)=>`<label class="ger-f"><span>${lb}</span><input class="form-input" id="${id}" value="${v}" ${ex||'type="number" step="any"'} oninput="VGer.genD()"></label>`;
+const RG={'g-w':[10,150,1],'g-th':[0,100,1],'g-pad':[0,10,0.1],'g-base':[0.4,8,0.1],'g-rel':[0.2,5,0.1],'g-res':[0.1,0.6,0.05],'g-hd':[2,10,0.5],'i-ih':[10,150,1],'i-nh':[5,100,1],'i-ti':[1,20,0.5],'i-tn':[1,24,0.5],'i-fol':[0,0.6,0.05],'i-nx':[-100,100,1],'i-ny':[-100,100,1],'i-pad':[0,10,0.1],'i-base':[0.4,8,0.1],'i-rel':[0.2,5,0.1],'i-res':[0.1,0.5,0.05],'i-hd':[2,10,0.5],'t-fs':[4,60,0.5],'t-pad':[0,10,0.1],'t-base':[0.4,8,0.1],'t-rel':[0.2,5,0.1],'t-hd':[2,10,0.5],'t-res':[0.1,0.5,0.05],'q-w':[20,150,1],'q-base':[0.4,6,0.1],'q-rel':[0.2,3,0.1],'q-qz':[0,6,1],'c-w':[20,250,1],'c-d':[20,250,1],'c-h':[10,150,1],'c-wall':[1,6,0.1],'c-fl':[0.8,6,0.1],'c-r':[0,30,0.5],'c-nx':[0,6,1],'c-ny':[0,6,1],'c-t':[0.6,3,0.1],'c-pct':[10,100,1],'c-tol':[0,0.8,0.05],'c-lt':[1,5,0.1],'c-pin':[1.5,4,0.1]};
+const fld=(id,lb,v,ex)=>{
+  if(ex||!RG[id])return `<label class="ger-f"><span>${lb}</span><input class="form-input" id="${id}" value="${v}" ${ex||'type="number" step="any"'} oninput="VGer.genD()"></label>`;
+  const[mn,mx,st]=RG[id];
+  return `<label class="ger-f"><span>${lb}</span><div class="ger-sl"><input type="range" id="${id}-r" min="${Math.min(mn,v)}" max="${Math.max(mx,v)}" step="${st}" value="${v}" oninput="VGer.sl('${id}',this.value)"><input class="form-input" id="${id}" value="${v}" type="number" step="any" oninput="VGer.sn('${id}')"></div></label>`;};
 const chk=(id,lb,on)=>`<label class="ger-f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="${id}" ${on?'checked':''} onchange="VGer.gen()"><span>${lb}</span></label>`;
 const clr=(id,lb,v)=>`<label class="ger-f"><span>${lb}</span><input type="color" id="${id}" value="${v}" oninput="VGer.cor()" style="width:100%;height:36px;border:1px solid var(--border);border-radius:8px;background:none;padding:2px"></label>`;
 const sel=(id,lb,opts)=>`<label class="ger-f"><span>${lb}</span><select class="form-input" id="${id}" onchange="VGer.gen()">${opts}</select></label>`;
@@ -4562,7 +4571,7 @@ function setTab(t){tab=t;cur=null;$('ger-home').style.display='none';$('ger-work
   $('ger-chips').innerHTML=PRESETS[t].map((p,i)=>`<button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="VGer.preset(${i})">${p.n}</button>`).join('');
   if(V3&&V3.grp){V3.sc.remove(V3.grp);V3.grp=null;V3.upd();}
   gen();}
-function preset(i){const p=PRESETS[tab][i];Object.entries(p.v).forEach(([k,v])=>{if($(k))$(k).value=v;});gen();}
+function preset(i){const p=PRESETS[tab][i];Object.entries(p.v).forEach(([k,v])=>{if($(k)){$(k).value=v;sync(k);}});gen();}
 async function gen(){
   const info=$('ger-info');
   try{
@@ -4578,7 +4587,10 @@ async function gen(){
   }catch(e){info.textContent='⚠️ '+e.message;$('ger-dl').innerHTML='';}
 }
 let tG=null;
-function genD(){clearTimeout(tG);tG=setTimeout(gen,250);}
+function genD(){if(tG)return;tG=setTimeout(()=>{tG=null;gen();},180);}
+function sync(id){const r=$(id+'-r');if(!r)return;const v=+$(id).value;if(v>+r.max)r.max=v;if(v<+r.min)r.min=v;r.value=v;}
+function sl(id,v){$(id).value=v;genD();}
+function sn(id){sync(id);genD();}
 // trocar cor não refaz a geometria: só pinta as peças que já estão na tela
 function cor(){if(!cur||cur.ambCor||!V3||!V3.grp){genD();return;}
   cur.parts.forEach((p,i)=>{p.color=$(p.ck).value;const m=V3.grp.children[i];if(m)m.material.color.set(p.color);});V3.upd();}
@@ -4592,7 +4604,7 @@ function logo(inp){const f=inp.files&&inp.files[0];if(!f)return;const im=new Ima
 function fontes(){if(!document.getElementById('vger-fonts')){const l=document.createElement('link');l.id='vger-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Pacifico&family=Archivo+Black&family=Lobster&family=Bebas+Neue&display=swap';document.head.appendChild(l);}
   Promise.all(['Pacifico','Archivo Black','Lobster','Bebas Neue'].map(f=>document.fonts.load('100px "'+f+'"'))).then(()=>{if(tab==='texto'||tab==='inicial')gen();}).catch(()=>{});}
 function open(){fontes();if(V3)setTimeout(fit,50);}
-return{open,home,setTab,preset,gen,genD,cor,baixar,logo,_t:{genLogo,genInicial,assemble,dilate,genCaixa,genTexto,smoothWarp,buildMesh,writeSTL,axis,inRR,to3mf,zip}};
+return{open,home,setTab,preset,gen,genD,sl,sn,cor,baixar,logo,_t:{genLogo,genInicial,assemble,dilate,genCaixa,genTexto,smoothWarp,buildMesh,writeSTL,axis,inRR,to3mf,zip}};
 })();
 
 // ===================== CORTADOR 3D (módulo nativo) =====================
@@ -5146,7 +5158,11 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.7.4',data:'06 DEZ 2026',titulo:'Nome sobre a Inicial: duas peças encaixadas',novo:true,itens:[
+  {v:'1.7.5',data:'06 DEZ 2026',titulo:'Controles deslizantes e letras mais lisas',novo:true,itens:[
+    'Todos os campos numéricos dos Geradores 3D ganharam controle deslizante, com o número ao lado para digitar',
+    'Nome sobre a Inicial (duas peças): as letras e o recorte do encaixe agora são calculados em resolução 4 vezes maior, com bordas bem mais lisas e sem serrilhado'
+  ]},
+  {v:'1.7.4',data:'06 DEZ 2026',titulo:'Nome sobre a Inicial: duas peças encaixadas',itens:[
     'Novo modelo padrão igual ao da SuaFarm3D: sem base, o nome atravessa a inicial e encaixa num recorte dela, saindo em duas peças soltas, uma de cada cor',
     'Espessuras separadas para inicial e nome, folga do encaixe ajustável e furo opcional preso à inicial',
     'Fontes Pacifico, Archivo Black, Lobster e Bebas Neue carregadas da internet; os modelos com base continuam disponíveis'

@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.7.5 — 06/12/2026
+- Geradores 3D: controles deslizantes em todos os campos numéricos (com o número ao lado para digitar); Nome sobre a Inicial em duas peças calculado em resolução 4x maior, com bordas lisas e recorte de encaixe sem serrilhado
+
 ### v1.7.4 — 06/12/2026
 - Nome sobre a Inicial: novo modelo padrão em **duas peças encaixadas** (sem base; o nome atravessa a inicial e encaixa num recorte com folga ajustável), espessuras separadas e furo opcional; fontes Pacifico, Archivo Black, Lobster e Bebas Neue; os modelos com base continuam disponíveis
 
