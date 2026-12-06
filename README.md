@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.7.6 — 06/12/2026
+- Nome sobre a Inicial: encaixe com profundidade ajustável (com folga) em vez de recorte total, altura do nome acima da inicial ajustável, disposição Montada ou Separadas (nome de cabeça para baixo ao lado) e suavização de borda própria por peça, que corrige o serrilhado
+
 ### v1.7.5 — 06/12/2026
 - Geradores 3D: controles deslizantes em todos os campos numéricos (com o número ao lado para digitar); Nome sobre a Inicial em duas peças calculado em resolução 4x maior, com bordas lisas e recorte de encaixe sem serrilhado
 
