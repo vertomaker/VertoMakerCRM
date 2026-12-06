@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.7.9 — 06/12/2026
+- Geradores 3D: câmera do 3D fixa ao ajustar medidas (só afasta se a peça deixar de caber), grade de 10 mm no chão, inicial presa no centro no Nome sobre a Inicial e 3MF sem coordenadas negativas
+
 ### v1.7.8 — 06/12/2026
 - Nome sobre a Inicial: disposição Separada com o nome levantado (vista para conferir o encaixe) além de lado a lado; bolinhas de cor rápidas em todos os Geradores 3D
 

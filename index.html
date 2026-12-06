@@ -4237,9 +4237,10 @@ function to3mf(parts){
   const e=new TextEncoder(),f=n=>+n.toFixed(4);
   let x='<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><basematerials id="1">'+
     parts.map((p,i)=>`<base name="${p.name||'parte'+i}" displaycolor="${(p.color||'#cccccc').toUpperCase()}FF"/>`).join('')+'</basematerials>';
+  let ox=1e9,oy=1e9;for(const p of parts)for(let t=0;t<p.mesh.length;t+=3){if(p.mesh[t]<ox)ox=p.mesh[t];if(p.mesh[t+1]<oy)oy=p.mesh[t+1];}
   parts.forEach((p,i)=>{const s=p.mesh,map=new Map(),V=[],T=[],ids=[];
     for(let t=0;t<s.length;t+=3){const k=Math.round(s[t]*1000)+','+Math.round(s[t+1]*1000)+','+Math.round(s[t+2]*1000);let id=map.get(k);
-      if(id===undefined){id=map.size;map.set(k,id);V.push(`<vertex x="${f(s[t])}" y="${f(s[t+1])}" z="${f(s[t+2])}"/>`);}
+      if(id===undefined){id=map.size;map.set(k,id);V.push(`<vertex x="${f(s[t]-ox)}" y="${f(s[t+1]-oy)}" z="${f(s[t+2])}"/>`);}
       ids.push(id);if(ids.length===3){T.push(`<triangle v1="${ids[0]}" v2="${ids[1]}" v3="${ids[2]}"/>`);ids.length=0;}}
     x+=`<object id="${i+2}" type="model" pid="1" pindex="${i}"><mesh><vertices>${V.join('')}</vertices><triangles>${T.join('')}</triangles></mesh></object>`;});
   x+='</resources><build>'+parts.map((p,i)=>`<item objectid="${i+2}"/>`).join('')+'</build></model>';
@@ -4325,6 +4326,9 @@ function distBg(m,NX,NY){const d=new Float32Array(NX*NY),S=1.4142;for(let n=0;n<
   return d;}
 const discMask=(nx,ny,cw,ch,x,y,r)=>{const m=new Uint8Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)if(Math.hypot((i+.5)*cw-x,(j+.5)*ch-y)<=r)m[j*nx+i]=1;return m;};
 // monta base + camadas coloridas sobre ela; layers:[{m,b(n),t,color,name}]
+function recenter(r,dx,dy){const gs=[r.g,...r.parts.map(p=>p.g)];
+  for(const g of gs){g.xs=g.xs.map(v=>v-dx);g.ys=g.ys.map(v=>v-dy);const w=g.warp;if(w)g.warp=(x,y)=>{const q=w(x+dx,y+dy);return[q[0]-dx,q[1]-dy];};}
+  return r;}
 function assemble(nx,ny,W,D,cw,ch,pm,hm,base,layers,c1,name,nb){
   const mk=()=>({xs:lin(nx,W),ys:lin(ny,D),B:new Float32Array(nx*ny),H:new Float32Array(nx*ny)});
   const G=mk(),Gb=mk(),plate=new Uint8Array(nx*ny),parts=nb?[]:[{g:Gb,color:c1,name:'base'}],masks=nb?[]:[plate],grids=nb?[G]:[G,Gb];
@@ -4393,9 +4397,9 @@ function genInicial(){
     const sil=new Uint8Array(NX*NY),pk=new Uint8Array(NX*NY),nn=new Uint8Array(NX*NY),sol=new Uint8Array(NX*NY);
     for(let n=0;n<sil.length;n++){const h=hole&&hH[n];sil[n]=!h&&(lH[n]||(hole&&rH[n]))?1:0;pk[n]=sil[n]&&cut[n]?1:0;nn[n]=!h&&nH[n]?1:0;sol[n]=sil[n]&&!cut[n]?1:0;}
     const cS=cover(sil),cP=cover(pk),cN=cover(nn),sB=bin(cS),pB=bin(cP),thru=z0<=1e-6;
-    const r=assemble(nx,ny,W,D,cw,ch,new Uint8Array(nx*ny).fill(1),new Uint8Array(nx*ny),0,[
+    const r=recenter(assemble(nx,ny,W,D,cw,ch,new Uint8Array(nx*ny).fill(1),new Uint8Array(nx*ny),0,[
       {m:sB.map((v,n)=>v&&!(thru&&pB[n])?1:0),covs:thru?[cover(sol)]:[cS,cP],b:()=>0,t:n=>pB[n]?z0:ti,color:col('k2','#ffffff'),name:'inicial'},
-      {m:bin(cN),cov:cN,b:()=>z0,t:()=>T-z0,color:col('k3','#222222'),name:'nome'}],col('k1','#e63946'),'nome-inicial',true);
+      {m:bin(cN),cov:cN,b:()=>z0,t:()=>T-z0,color:col('k3','#222222'),name:'nome'}],col('k1','#e63946'),'nome-inicial',true),xc,yc);
     if($('i-disp').value==='s'){ // separadas: o nome desce para a mesa e vai ao lado da inicial
       const pn=r.parts.find(q=>q.name==='nome'),g=pn.g;for(let n=0;n<nx*ny;n++)if(g.H[n]>0){g.H[n]-=g.B[n];g.B[n]=0;}
       pn.g=shiftX(g,W+10);
@@ -4411,7 +4415,7 @@ function genInicial(){
   const hm=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2):zero(),ring=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2+1.6):zero();
   const pm=dilate(u,nx,ny,Math.max(1,Math.round(pad/cw)));for(let n=0;n<pm.length;n++)if(ring[n])pm[n]=1;
   const enc=modo==='c',li=enc?lm.map((v,n)=>v&&!nm[n]?1:0):lm;
-  return assemble(nx,ny,W,D,cw,ch,pm,hm,base,[{m:li,b:()=>base,t:rel,color:col('k2','#ffffff'),name:'inicial'},{m:nm,b:enc?()=>base:n=>lm[n]?base+rel:base,t:rel,color:col('k3','#222222'),name:'nome'}],col('k1','#e63946'),'nome-inicial');
+  return recenter(assemble(nx,ny,W,D,cw,ch,pm,hm,base,[{m:li,b:()=>base,t:rel,color:col('k2','#ffffff'),name:'inicial'},{m:nm,b:enc?()=>base:n=>lm[n]?base+rel:base,t:rel,color:col('k3','#222222'),name:'nome'}],col('k1','#e63946'),'nome-inicial'),xc,yc);
 }
 function loadQR(){
   if(qrLib)return Promise.resolve(qrLib);
@@ -4513,11 +4517,12 @@ function genCaixa(){
 }
 // ---- visualizador 3D (three.js, carregado sob demanda)
 function loadThree(){return window.THREE?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=ok;s.onerror=()=>no(new Error('Sem internet para carregar o visualizador 3D.'));document.head.appendChild(s);});}
-async function show3d(parts){
+async function show3d(parts,refit){
   await loadThree();const host=$('ger-3d');
   if(!V3){
     const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));host.appendChild(r.domElement);
     const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,0.1,5000);cam.up.set(0,0,1);
+    const gr=new THREE.GridHelper(600,60,0x3a4a66,0x222b3d);gr.rotation.x=Math.PI/2;gr.position.z=-0.05;sc.add(gr);
     sc.add(new THREE.HemisphereLight(0xffffff,0x666677,0.95));const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(1,-1.5,2);sc.add(dl);
     const st={th:-0.8,ph:1.0,d:150,tg:new THREE.Vector3()};V3={r,sc,cam,st,grp:null};
     const upd=V3.upd=()=>{const{th,ph,d,tg}=st;cam.position.set(tg.x+d*Math.sin(ph)*Math.cos(th),tg.y+d*Math.sin(ph)*Math.sin(th),tg.z+d*Math.cos(ph));cam.lookAt(tg);r.render(sc,cam);};
@@ -4536,7 +4541,9 @@ async function show3d(parts){
   parts.forEach(p=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p.mesh,3));geo.computeVertexNormals();
     grp.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:p.color,roughness:.5,metalness:0,flatShading:true})));});
   sc.add(grp);V3.grp=grp;const bb=new THREE.Box3().setFromObject(grp),sz=bb.getSize(new THREE.Vector3());
-  bb.getCenter(st.tg);st.d=Math.max(sz.x,sz.y,sz.z)*2.4+10;fit();
+  const mx=Math.max(sz.x,sz.y,sz.z);
+  if(refit||!st.fixo){bb.getCenter(st.tg);st.d=mx*2.4+10;st.fixo=true;}else if(mx*1.6+10>st.d)st.d=mx*2.4+10; // só afasta a câmera se a peça já não coubesse
+  fit();
 }
 function fit(){if(!V3)return;const w=$('ger-3d').clientWidth||360;V3.r.setSize(w,Math.min(460,Math.max(300,w*0.8)),false);V3.cam.aspect=w/Math.min(460,Math.max(300,w*0.8));V3.cam.updateProjectionMatrix();V3.upd();}
 
@@ -4589,9 +4596,9 @@ function setTab(t){tab=t;cur=null;$('ger-home').style.display='none';$('ger-work
   $('ger-form').innerHTML=PANEL[t]();$('ger-dl').innerHTML='';$('ger-info').textContent='';
   $('ger-chips').innerHTML=PRESETS[t].map((p,i)=>`<button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="VGer.preset(${i})">${p.n}</button>`).join('');
   if(V3&&V3.grp){V3.sc.remove(V3.grp);V3.grp=null;V3.upd();}
-  gen();}
-function preset(i){const p=PRESETS[tab][i];Object.entries(p.v).forEach(([k,v])=>{if($(k)){$(k).value=v;sync(k);}});gen();}
-async function gen(){
+  gen(true);}
+function preset(i){const p=PRESETS[tab][i];Object.entries(p.v).forEach(([k,v])=>{if($(k)){$(k).value=v;sync(k);}});gen(true);}
+async function gen(refit){
   const info=$('ger-info');
   try{
     if(tab==='qr')await loadQR();
@@ -4599,10 +4606,10 @@ async function gen(){
     r.parts.forEach(p=>p.mesh=p.vm?p.vm():buildMesh(p.g));r.mesh=r.concat?Float32Array.from(r.parts.flatMap(p=>Array.from(p.mesh))):(r.parts[0].vm?r.parts[0].mesh:buildMesh(r.g));cur=r;
     {const ids=['k1','k2','k3'].filter(k=>$(k));let amb=false;
       r.parts.forEach(p=>{const m=ids.filter(k=>($(k).value||'').toLowerCase()===(p.color||'').toLowerCase());if(m.length===1)p.ck=m[0];else amb=true;});r.ambCor=amb;}
-    const tri=r.mesh.length/9,W=r.g.xs[r.g.xs.length-1],D=r.g.ys[r.g.ys.length-1],hh=r.g.H.reduce((m,v)=>v>m?v:m,0);
+    const tri=r.mesh.length/9,W=r.g.xs[r.g.xs.length-1]-r.g.xs[0],D=r.g.ys[r.g.ys.length-1]-r.g.ys[0],hh=r.g.H.reduce((m,v)=>v>m?v:m,0);
     info.textContent=`${W.toFixed(1)} × ${D.toFixed(1)} × ${hh.toFixed(1)} mm · ${(tri/1000).toFixed(0)} mil triângulos${r.aviso?' · '+r.aviso:''}`;
     $('ger-dl').innerHTML=`<button class="btn btn-primary" onclick="VGer.baixar('3mf')">⬇️ 3MF${r.parts.length>1?' colorido':''}</button><button class="btn btn-ghost" onclick="VGer.baixar('stl')">⬇️ STL único</button>`+(r.parts.length>1?`<button class="btn btn-ghost" onclick="VGer.baixar('partes')">⬇️ STL por cor</button>`:'');
-    await show3d(r.parts);
+    await show3d(r.parts,refit);
   }catch(e){info.textContent='⚠️ '+e.message;$('ger-dl').innerHTML='';}
 }
 let tG=null;
@@ -4620,7 +4627,7 @@ function baixar(tipo){if(!cur)return;
   else dl(new Blob([writeSTL(cur.mesh,cur.name)],{type:'model/stl'}),cur.name+'.stl');
   if(typeof showToast==='function')showToast('⬇️ Arquivo gerado!','⬇️');}
 function logo(inp){const f=inp.files&&inp.files[0];if(!f)return;const im=new Image();
-  im.onload=()=>{logoImg=im;gen();};im.onerror=()=>{$('ger-info').textContent='⚠️ Não consegui abrir essa imagem.';};im.src=URL.createObjectURL(f);}
+  im.onload=()=>{logoImg=im;gen(true);};im.onerror=()=>{$('ger-info').textContent='⚠️ Não consegui abrir essa imagem.';};im.src=URL.createObjectURL(f);}
 function fontes(){if(!document.getElementById('vger-fonts')){const l=document.createElement('link');l.id='vger-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Pacifico&family=Archivo+Black&family=Lobster&family=Bebas+Neue&display=swap';document.head.appendChild(l);}
   Promise.all(['Pacifico','Archivo Black','Lobster','Bebas Neue'].map(f=>document.fonts.load('100px "'+f+'"'))).then(()=>{if(tab==='texto'||tab==='inicial')gen();}).catch(()=>{});}
 function open(){fontes();if(V3)setTimeout(fit,50);}
@@ -5178,7 +5185,12 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.7.8',data:'06 DEZ 2026',titulo:'Vista separada e cores rápidas',novo:true,itens:[
+  {v:'1.7.9',data:'06 DEZ 2026',titulo:'Câmera fixa e escala real no 3D',novo:true,itens:[
+    'A câmera não se reenquadra mais a cada ajuste: mexer na altura da letra ou do nome não faz a outra peça parecer mudar de tamanho; ela só afasta se a peça deixar de caber',
+    'Grade de 10 mm no chão do 3D para ver a escala real',
+    'Nome sobre a Inicial: a inicial fica presa no centro e o nome cresce ao redor dela; o 3MF não sai mais com coordenadas negativas'
+  ]},
+  {v:'1.7.8',data:'06 DEZ 2026',titulo:'Vista separada e cores rápidas',itens:[
     'Nome sobre a Inicial: nova disposição Separada com o nome levantado acima da inicial, como no MakerWorld, para ver o encaixe; a opção lado a lado continua para imprimir',
     'Bolinhas de cor rápidas ao lado de cada seletor de cor, em todos os Geradores 3D'
   ]},
