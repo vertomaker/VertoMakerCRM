@@ -4319,9 +4319,9 @@ function dilate(src,nx,ny,R){const offs=[];for(let dy=-R;dy<=R;dy++)for(let dx=-
   return out;}
 const discMask=(nx,ny,cw,ch,x,y,r)=>{const m=new Uint8Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)if(Math.hypot((i+.5)*cw-x,(j+.5)*ch-y)<=r)m[j*nx+i]=1;return m;};
 // monta base + camadas coloridas sobre ela; layers:[{m,b(n),t,color,name}]
-function assemble(nx,ny,W,D,cw,ch,pm,hm,base,layers,c1,name){
+function assemble(nx,ny,W,D,cw,ch,pm,hm,base,layers,c1,name,nb){
   const mk=()=>({xs:lin(nx,W),ys:lin(ny,D),B:new Float32Array(nx*ny),H:new Float32Array(nx*ny)});
-  const G=mk(),Gb=mk(),plate=new Uint8Array(nx*ny),parts=[{g:Gb,color:c1,name:'base'}],masks=[plate],grids=[G,Gb];
+  const G=mk(),Gb=mk(),plate=new Uint8Array(nx*ny),parts=nb?[]:[{g:Gb,color:c1,name:'base'}],masks=nb?[]:[plate],grids=nb?[G]:[G,Gb];
   for(let n=0;n<nx*ny;n++)if(pm[n]&&!hm[n]){plate[n]=1;Gb.H[n]=base;G.H[n]=base;}
   for(const L of layers){const g=mk(),m=new Uint8Array(nx*ny);
     for(let n=0;n<nx*ny;n++)if(plate[n]&&L.m[n]){m[n]=1;g.B[n]=L.b(n);g.H[n]=L.b(n)+L.t;G.H[n]=Math.max(G.H[n],g.H[n]);}
@@ -4330,7 +4330,7 @@ function assemble(nx,ny,W,D,cw,ch,pm,hm,base,layers,c1,name){
   const sw=smoothWarp(masks,nx,ny,cw,ch);grids.forEach(g=>g.warp=sw);
   return{g:G,name,parts};
 }
-const FOPT=['Arial, sans-serif','Georgia, serif',"'Courier New', monospace",'Impact, sans-serif',"'Brush Script MT', cursive","'Comic Sans MS', cursive",'Verdana, sans-serif',"'Trebuchet MS', sans-serif","'Palatino Linotype', serif","'Lucida Handwriting', cursive","'Segoe Script', cursive",'Pacifico, cursive'].map(f=>`<option value="${f}">${f.split(',')[0].replace(/'/g,'')}</option>`).join('');
+const FOPT=['Arial, sans-serif','Georgia, serif',"'Courier New', monospace",'Impact, sans-serif',"'Brush Script MT', cursive","'Comic Sans MS', cursive",'Verdana, sans-serif',"'Trebuchet MS', sans-serif","'Palatino Linotype', serif","'Lucida Handwriting', cursive","'Segoe Script', cursive",'Pacifico, cursive','Archivo Black, sans-serif','Lobster, cursive','Bebas Neue, sans-serif'].map(f=>`<option value="${f}">${f.split(',')[0].replace(/'/g,'')}</option>`).join('');
 let logoImg=null;
 // posição do furo: encostado na extremidade da máscara (lado e/d/c/b), na altura/posição onde ela mais se projeta
 function holePos(m,nx,ny,cw,ch,lado,pad,R){
@@ -4364,7 +4364,7 @@ function genLogo(){
 }
 function genInicial(){
   const nome=$('i-nome').value||'Vitória',ini=($('i-ini').value||nome).trim().charAt(0).toUpperCase(),f1=$('i-f1').value,f2=$('i-f2').value;
-  const ih=num('i-ih'),nh=num('i-nh'),pad=num('i-pad'),base=num('i-base'),rel=num('i-rel'),hole=$('i-furo').checked,hd=num('i-hd'),offx=num('i-nx')/100,offy=num('i-ny')/100;
+  const ih=num('i-ih'),nh=num('i-nh'),modo=$('i-modo').value,pad=modo==='e'?1:num('i-pad'),base=num('i-base'),rel=num('i-rel'),hole=$('i-furo').checked,hd=num('i-hd'),offx=num('i-nx')/100,offy=num('i-ny')/100;
   const cv=document.createElement('canvas'),c=cv.getContext('2d'),meas=(t,f)=>{c.font=`bold 100px ${f}`;const m=c.measureText(t),h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent||100;return{m,asc:m.actualBoundingBoxAscent,h};};
   const A=meas(ini,f2),N=meas(nome,f1),ki=ih/A.h,kn=nh/N.h,iw=A.m.width*ki,nw=N.m.width*kn,hz=hole?hd+3.2:0;
   const xn=offx*iw,yn=offy*ih,x0=Math.min(-iw/2,xn-nw/2),x1=Math.max(iw/2,xn+nw/2),y0=Math.min(-ih/2,yn-nh/2),y1=Math.max(ih/2,yn+nh/2);
@@ -4376,10 +4376,18 @@ function genInicial(){
     const d=c.getImageData(0,0,nx,ny).data,m=new Uint8Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)m[j*nx+i]=d[((ny-1-j)*nx+i)*4+3]>110?1:0;return m;};
   const lm=ras(ini,f2,ki,A,iw,xc,yc),nm=ras(nome,f1,kn,N,nw,xc+xn,yc+yn);
   const u=new Uint8Array(nx*ny);for(let n=0;n<u.length;n++)u[n]=lm[n]||nm[n]?1:0;
+  const zero=()=>new Uint8Array(nx*ny);
+  if(modo==='e'){ // duas peças soltas: o nome atravessa a inicial e encaixa num recorte dela
+    const fol=num('i-fol'),R=fol>0?Math.max(1,Math.round(fol/Math.min(cw,ch))):0,cut=R?dilate(nm,nx,ny,R):nm;
+    const[hx,hy]=hole?holePos(lm,nx,ny,cw,ch,'e',0,hd/2+1.6):[0,0];
+    const hm=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2):zero(),ring=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2+1.6):zero();
+    const li=lm.map((v,n)=>(v||ring[n])&&!cut[n]?1:0),all=new Uint8Array(nx*ny).fill(1);
+    return assemble(nx,ny,W,D,cw,ch,all,hm,0,[{m:li,b:()=>0,t:num('i-ti'),color:col('k2','#ffffff'),name:'inicial'},{m:nm,b:()=>0,t:num('i-tn'),color:col('k3','#222222'),name:'nome'}],col('k1','#e63946'),'nome-inicial',true);
+  }
   const[hx,hy]=hole?holePos(u,nx,ny,cw,ch,'e',pad,hd/2+1.6):[0,0];
-  const hm=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2):new Uint8Array(nx*ny),ring=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2+1.6):new Uint8Array(nx*ny);
+  const hm=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2):zero(),ring=hole?discMask(nx,ny,cw,ch,hx,hy,hd/2+1.6):zero();
   const pm=dilate(u,nx,ny,Math.max(1,Math.round(pad/cw)));for(let n=0;n<pm.length;n++)if(ring[n])pm[n]=1;
-  const enc=$('i-modo').value==='e',li=enc?lm.map((v,n)=>v&&!nm[n]?1:0):lm;
+  const enc=modo==='c',li=enc?lm.map((v,n)=>v&&!nm[n]?1:0):lm;
   return assemble(nx,ny,W,D,cw,ch,pm,hm,base,[{m:li,b:()=>base,t:rel,color:col('k2','#ffffff'),name:'inicial'},{m:nm,b:enc?()=>base:n=>lm[n]?base+rel:base,t:rel,color:col('k3','#222222'),name:'nome'}],col('k1','#e63946'),'nome-inicial');
 }
 function loadQR(){
@@ -4522,9 +4530,9 @@ const PANEL={
     ${sec('Furo',sel('g-lado','Posição do furo','<option value="e">Esquerda</option><option value="d">Direita</option><option value="c">Em cima</option><option value="b">Embaixo</option>')+fld('g-hd','Furo (mm)',4))}
     ${sec('Cores',clr('k1','Base','#e63946')+clr('k2','Logo','#ffffff'))}${chk('g-furo','Furo para argola',true)}
     <div class="ger-dica">Funciona melhor com logo de uma cor só. Em imagem com fundo transparente o app usa a silhueta; em JPG com fundo branco ele separa pelo limite claro/escuro.</div>`,
-  inicial:()=>`${sec('Textos',sel('i-modo','Encaixe','<option value="e">Encaixado (nome recorta a inicial, tudo na mesma altura)</option><option value="s">Sobreposto (nome por cima da inicial)</option>')+fld('i-nome','Nome','Vitória','type="text"')+fld('i-ini','Inicial (vazio = 1ª letra)','','type="text" maxlength="1"')+sel('i-f1','Fonte do nome',FOPT.replace('value="Pacifico, cursive"','value="Pacifico, cursive" selected'))+sel('i-f2','Fonte da inicial',FOPT.replace('value="Impact, sans-serif"','value="Impact, sans-serif" selected')))}
-    ${sec('Medidas',fld('i-ih','Altura da inicial (mm)',40)+fld('i-nh','Altura do nome (mm)',9)+fld('i-nx','Nome: posição horizontal (%)',0)+fld('i-ny','Nome: posição vertical (%)',0)+fld('i-pad','Borda ao redor (mm)',3)+fld('i-base','Espessura da base (mm)',2)+fld('i-rel','Relevo por camada (mm)',1)+fld('i-res','Detalhe (mm)',0.2))}
-    ${sec('Cores',clr('k1','Base','#e63946')+clr('k2','Inicial','#ffd166')+clr('k3','Nome','#222222'))}${sec('Furo',fld('i-hd','Furo (mm)',4))}${chk('i-furo','Furo para chaveiro',true)}`,
+  inicial:()=>`${sec('Textos',sel('i-modo','Modelo','<option value="e">Duas peças encaixadas (nome atravessa a inicial)</option><option value="c">Com base, nome rente à inicial</option><option value="s">Com base, nome por cima</option>')+fld('i-nome','Nome','Vitória','type="text"')+fld('i-ini','Inicial (vazio = 1ª letra)','','type="text" maxlength="1"')+sel('i-f1','Fonte do nome',FOPT.replace('value="Pacifico, cursive"','value="Pacifico, cursive" selected'))+sel('i-f2','Fonte da inicial',FOPT.replace('value="Archivo Black, sans-serif"','value="Archivo Black, sans-serif" selected')))}
+    ${sec('Medidas',fld('i-ih','Altura da inicial (mm)',40)+fld('i-nh','Altura do nome (mm)',16)+fld('i-ti','Espessura da inicial (mm)',6)+fld('i-tn','Espessura do nome (mm)',8)+fld('i-fol','Folga do encaixe (mm)',0.15)+fld('i-nx','Nome: posição horizontal (%)',0)+fld('i-ny','Nome: posição vertical (%)',0)+fld('i-pad','Borda da base (mm)',3)+fld('i-base','Espessura da base (mm)',2)+fld('i-rel','Relevo por camada (mm)',1)+fld('i-res','Detalhe (mm)',0.2))}
+    ${sec('Cores',clr('k1','Base (só nos modelos com base)','#e63946')+clr('k2','Inicial','#d6247f')+clr('k3','Nome','#ffffff'))}${sec('Furo',fld('i-hd','Furo (mm)',4))}${chk('i-furo','Furo para chaveiro',false)}`,
   texto:()=>`${sec('Texto',fld('t-txt','Texto ou nome','Vertomaker','type="text"')+`<label class="ger-f"><span>Fonte</span><select class="form-input" id="t-fonte" onchange="VGer.gen()">${FOPT}</select></label>`+fld('t-fs','Altura do texto (mm)',10))}
     ${sec('Placa',`<label class="ger-f"><span>Formato</span><select class="form-input" id="t-cant" onchange="VGer.gen()"><option value="c" selected>Contorno nas letras</option><option value="0">Pílula</option><option value="3">Arredondado</option><option value="0.01">Retangular</option></select></label>`+fld('t-pad','Margem / contorno (mm)',2.5)+fld('t-base','Espessura da base (mm)',2)+fld('t-rel','Relevo / profundidade (mm)',1)+fld('t-hd','Furo (mm)',4)+fld('t-res','Detalhe (mm)',0.2))}
     ${sec('Cores',clr('k1','Base','#e63946')+clr('k2','Texto','#ffffff'))}${chk('t-furo','Furo para chaveiro',true)}${chk('t-eng','Texto gravado em vez de relevo',false)}`,
@@ -4543,7 +4551,7 @@ const PANEL={
 const PRESETS={
   texto:[{n:'Nome com contorno',v:{'t-cant':'c','t-pad':2.5,'t-base':2,'t-rel':1,'k1':'#e63946','k2':'#ffffff'}},{n:'Placa de porta',v:{'t-cant':'3','t-pad':5,'t-base':2.4,'t-rel':1.2,'t-fs':16,'k1':'#1d3557','k2':'#f1faee'}},{n:'Pílula clean',v:{'t-cant':'0','t-pad':3,'t-base':2,'t-rel':0.8,'k1':'#f4d35e','k2':'#222222'}}],
   logo:[{n:'Logo pequeno (chaveiro)',v:{'g-w':40,'g-pad':2,'g-base':2,'g-rel':1}},{n:'Logo grande (placa)',v:{'g-w':80,'g-pad':3,'g-base':2.4,'g-rel':1.2}}],
-  inicial:[{n:'Chaveiro grande',v:{'i-ih':40,'i-nh':9}},{n:'Placa de porta',v:{'i-ih':70,'i-nh':14,'i-hd':5}}],
+  inicial:[{n:'Enfeite de mesa',v:{'i-ih':80,'i-nh':32,'i-ti':8,'i-tn':10}},{n:'Chaveiro pequeno',v:{'i-ih':35,'i-nh':14,'i-ti':4,'i-tn':5,'i-hd':4}}],
   qr:[{n:'Instagram / link',v:{'q-w':45,'q-qz':2}},{n:'Cartão grande',v:{'q-w':70,'q-qz':3}}],
   caixa:[{n:'Caixa com tampa de encaixe',v:{'c-w':100,'c-d':70,'c-h':35,'c-nx':1,'c-ny':0,'c-tipo':'encaixe','c-r':6}},{n:'Caixa de cartas (deslizante)',v:{'c-w':70,'c-d':95,'c-h':30,'c-nx':0,'c-ny':0,'c-tipo':'slide','c-wall':2.4}},{n:'Joalheria com dobradiça',v:{'c-w':80,'c-d':60,'c-h':30,'c-nx':0,'c-ny':0,'c-tipo':'hinge'}},{n:'Gaveta 3×2 sem tampa',v:{'c-w':150,'c-d':100,'c-h':35,'c-nx':2,'c-ny':1,'c-tipo':'nenhuma','c-r':6}}]
 };
@@ -4581,7 +4589,9 @@ function baixar(tipo){if(!cur)return;
   if(typeof showToast==='function')showToast('⬇️ Arquivo gerado!','⬇️');}
 function logo(inp){const f=inp.files&&inp.files[0];if(!f)return;const im=new Image();
   im.onload=()=>{logoImg=im;gen();};im.onerror=()=>{$('ger-info').textContent='⚠️ Não consegui abrir essa imagem.';};im.src=URL.createObjectURL(f);}
-function open(){if(V3)setTimeout(fit,50);}
+function fontes(){if(!document.getElementById('vger-fonts')){const l=document.createElement('link');l.id='vger-fonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Pacifico&family=Archivo+Black&family=Lobster&family=Bebas+Neue&display=swap';document.head.appendChild(l);}
+  Promise.all(['Pacifico','Archivo Black','Lobster','Bebas Neue'].map(f=>document.fonts.load('100px "'+f+'"'))).then(()=>{if(tab==='texto'||tab==='inicial')gen();}).catch(()=>{});}
+function open(){fontes();if(V3)setTimeout(fit,50);}
 return{open,home,setTab,preset,gen,genD,cor,baixar,logo,_t:{genLogo,genInicial,assemble,dilate,genCaixa,genTexto,smoothWarp,buildMesh,writeSTL,axis,inRR,to3mf,zip}};
 })();
 
@@ -5136,7 +5146,12 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.7.3',data:'05 DEZ 2026',titulo:'Nome sobre a Inicial: encaixado e sem corte',novo:true,itens:[
+  {v:'1.7.4',data:'06 DEZ 2026',titulo:'Nome sobre a Inicial: duas peças encaixadas',novo:true,itens:[
+    'Novo modelo padrão igual ao da SuaFarm3D: sem base, o nome atravessa a inicial e encaixa num recorte dela, saindo em duas peças soltas, uma de cada cor',
+    'Espessuras separadas para inicial e nome, folga do encaixe ajustável e furo opcional preso à inicial',
+    'Fontes Pacifico, Archivo Black, Lobster e Bebas Neue carregadas da internet; os modelos com base continuam disponíveis'
+  ]},
+  {v:'1.7.3',data:'05 DEZ 2026',titulo:'Nome sobre a Inicial: encaixado e sem corte',itens:[
     'Novo modo Encaixado: o nome recorta a inicial e fica rente a ela, na mesma altura, sem empilhar camadas (vira padrão); o modo Sobreposto continua disponível',
     'Correção: ao deslocar o nome na horizontal ou vertical, a área da peça cresce junto e o nome não é mais cortado'
   ]},

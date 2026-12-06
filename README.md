@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.7.4 — 06/12/2026
+- Nome sobre a Inicial: novo modelo padrão em **duas peças encaixadas** (sem base; o nome atravessa a inicial e encaixa num recorte com folga ajustável), espessuras separadas e furo opcional; fontes Pacifico, Archivo Black, Lobster e Bebas Neue; os modelos com base continuam disponíveis
+
 ### v1.7.3 — 05/12/2026
 - Nome sobre a Inicial: novo modo **Encaixado** (o nome recorta a inicial e fica rente, na mesma altura; é o padrão) além do Sobreposto; ao deslocar o nome, a peça cresce junto e ele não é mais cortado
 
