@@ -4542,7 +4542,7 @@ async function show3d(parts,refit){
     grp.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:p.color,roughness:.5,metalness:0,flatShading:true})));});
   sc.add(grp);V3.grp=grp;const bb=new THREE.Box3().setFromObject(grp),sz=bb.getSize(new THREE.Vector3());
   const mx=Math.max(sz.x,sz.y,sz.z);
-  if(refit||!st.fixo){bb.getCenter(st.tg);st.d=mx*2.4+10;st.fixo=true;}else if(mx*1.6+10>st.d)st.d=mx*2.4+10; // só afasta a câmera se a peça já não coubesse
+  if(refit||!st.fixo){bb.getCenter(st.tg);st.d=mx*2.4+10;st.fixo=true;}else if(mx*1.6+10>st.d||mx*2.4+10<st.d*0.45)st.d=mx*2.4+10; // só reenquadra se a peça não couber ou ficar pequena demais
   fit();
 }
 function fit(){if(!V3)return;const w=$('ger-3d').clientWidth||360;V3.r.setSize(w,Math.min(460,Math.max(300,w*0.8)),false);V3.cam.aspect=w/Math.min(460,Math.max(300,w*0.8));V3.cam.updateProjectionMatrix();V3.upd();}
@@ -4566,9 +4566,9 @@ const PANEL={
     ${sec('Cores',clr('k1','Base','#e63946')+clr('k2','Logo','#ffffff'))}${chk('g-furo','Furo para argola',true)}
     <div class="ger-dica">Funciona melhor com logo de uma cor só. Em imagem com fundo transparente o app usa a silhueta; em JPG com fundo branco ele separa pelo limite claro/escuro.</div>`,
   inicial:()=>`${sec('Textos',sel('i-disp','Disposição','<option value="m">Montada (como fica pronta)</option><option value="v">Separada: nome levantado (para ver o encaixe)</option><option value="s">Separada: lado a lado (para imprimir)</option>')+sel('i-modo','Modelo','<option value="e">Duas peças encaixadas (nome atravessa a inicial)</option><option value="c">Com base, nome rente à inicial</option><option value="s">Com base, nome por cima</option>')+fld('i-nome','Nome','Vitória','type="text"')+fld('i-ini','Inicial (vazio = 1ª letra)','','type="text" maxlength="1"')+sel('i-f1','Fonte do nome',FOPT.replace('value="Pacifico, cursive"','value="Pacifico, cursive" selected'))+sel('i-f2','Fonte da inicial',FOPT.replace('value="Archivo Black, sans-serif"','value="Archivo Black, sans-serif" selected')))}
-    ${sec('Medidas',sel('i-est','Estilo da inicial','<option value="s">Sólido</option><option value="c">Contorno</option>')+fld('i-cw','Largura do contorno (mm)',5)+fld('i-ih','Altura da inicial (mm)',60)+fld('i-nh','Altura do nome (mm)',24)+fld('i-ti','Espessura da inicial (mm)',12)+fld('i-pd','Profundidade do encaixe (mm)',6)+fld('i-na','Altura do nome acima da inicial (mm)',4)+fld('i-fol','Folga do encaixe (mm)',0.15)+fld('i-nx','Nome: posição horizontal (%)',0)+fld('i-ny','Nome: posição vertical (%)',0)+fld('i-pad','Borda da base (mm)',3)+fld('i-base','Espessura da base (mm)',2)+fld('i-rel','Relevo por camada (mm)',1)+fld('i-res','Detalhe (mm)',0.2))}
+    ${sec('Medidas',sel('i-est','Estilo da inicial','<option value="s">Sólido</option><option value="c">Contorno</option>')+fld('i-cw','Largura do contorno (mm)',5)+fld('i-ih','Tamanho da inicial (mm)',60)+fld('i-nh','Tamanho do nome (mm)',24)+fld('i-ti','Espessura da inicial (mm, eixo Z)',12)+fld('i-pd','Profundidade do encaixe (mm, eixo Z)',6)+fld('i-na','Quanto o nome sobressai (mm)',4)+fld('i-fol','Folga do encaixe (mm)',0.15)+fld('i-nx','Nome: posição horizontal (%)',0)+fld('i-ny','Nome: posição vertical (%)',0)+fld('i-pad','Borda da base (mm)',3)+fld('i-base','Espessura da base (mm)',2)+fld('i-rel','Relevo por camada (mm)',1)+fld('i-res','Detalhe (mm)',0.2))}
     ${sec('Cores',clr('k1','Base (só nos modelos com base)','#e63946')+clr('k2','Inicial','#d6247f')+clr('k3','Nome','#ffffff'))}${sec('Furo',fld('i-hd','Furo (mm)',4))}${chk('i-furo','Furo para chaveiro',false)}`,
-  texto:()=>`${sec('Texto',fld('t-txt','Texto ou nome','Vertomaker','type="text"')+`<label class="ger-f"><span>Fonte</span><select class="form-input" id="t-fonte" onchange="VGer.gen()">${FOPT}</select></label>`+fld('t-fs','Altura do texto (mm)',10))}
+  texto:()=>`${sec('Texto',fld('t-txt','Texto ou nome','Vertomaker','type="text"')+`<label class="ger-f"><span>Fonte</span><select class="form-input" id="t-fonte" onchange="VGer.gen()">${FOPT}</select></label>`+fld('t-fs','Tamanho do texto (mm)',10))}
     ${sec('Placa',`<label class="ger-f"><span>Formato</span><select class="form-input" id="t-cant" onchange="VGer.gen()"><option value="c" selected>Contorno nas letras</option><option value="0">Pílula</option><option value="3">Arredondado</option><option value="0.01">Retangular</option></select></label>`+fld('t-pad','Margem / contorno (mm)',2.5)+fld('t-base','Espessura da base (mm)',2)+fld('t-rel','Relevo / profundidade (mm)',1)+fld('t-hd','Furo (mm)',4)+fld('t-res','Detalhe (mm)',0.2))}
     ${sec('Cores',clr('k1','Base','#e63946')+clr('k2','Texto','#ffffff'))}${chk('t-furo','Furo para chaveiro',true)}${chk('t-eng','Texto gravado em vez de relevo',false)}`,
   qr:()=>`${sec('Conteúdo',fld('q-txt','Texto ou link','https://','type="text"')+`<label class="ger-f"><span>Correção de erro</span><select class="form-input" id="q-ecc" onchange="VGer.gen()"><option value="L">L (menor)</option><option value="M" selected>M</option><option value="Q">Q</option><option value="H">H (maior)</option></select></label>`)}
@@ -5185,7 +5185,11 @@ return {open,onFile,setAxis,onPos,onPosMM,onTilt,resetPlane,onExplode,applyScale
 // ===================== ATUALIZAÇÕES (changelog) =====================
 // A cada atualização do app: acrescente um item NO TOPO de VTM_CHANGELOG (e atualize o README.md).
 const VTM_CHANGELOG=[
-  {v:'1.7.9',data:'06 DEZ 2026',titulo:'Câmera fixa e escala real no 3D',novo:true,itens:[
+  {v:'1.8.0',data:'07 DEZ 2026',titulo:'Nomes dos campos e câmera',novo:true,itens:[
+    '"Altura" virou "Tamanho" nos campos que medem a peça no plano da mesa (inicial, nome e texto do chaveiro); espessura e profundidade seguem indicando o eixo Z',
+    'Câmera: além de afastar quando a peça não cabe, ela também se aproxima quando a peça fica pequena demais na tela'
+  ]},
+  {v:'1.7.9',data:'06 DEZ 2026',titulo:'Câmera fixa e escala real no 3D',itens:[
     'A câmera não se reenquadra mais a cada ajuste: mexer na altura da letra ou do nome não faz a outra peça parecer mudar de tamanho; ela só afasta se a peça deixar de caber',
     'Grade de 10 mm no chão do 3D para ver a escala real',
     'Nome sobre a Inicial: a inicial fica presa no centro e o nome cresce ao redor dela; o 3MF não sai mais com coordenadas negativas'

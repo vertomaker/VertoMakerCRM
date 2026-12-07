@@ -35,6 +35,9 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.8.0 — 07/12/2026
+- Geradores 3D: campos que medem a peça no plano da mesa passam a se chamar "Tamanho" (espessura e profundidade indicam o eixo Z); câmera do 3D também se aproxima quando a peça fica pequena demais
+
 ### v1.7.9 — 06/12/2026
 - Geradores 3D: câmera do 3D fixa ao ajustar medidas (só afasta se a peça deixar de caber), grade de 10 mm no chão, inicial presa no centro no Nome sobre a Inicial e 3MF sem coordenadas negativas
 
