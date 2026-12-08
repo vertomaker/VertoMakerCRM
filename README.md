@@ -35,6 +35,10 @@ Divide modelos STL/OBJ no próprio navegador, sem enviar arquivos para nenhum se
 
 ## Histórico de versões
 
+### v1.9.0 — 08/12/2026
+- Geradores 3D: área 3D fixa no topo da tela, também no celular (como no Cortador 3D), para ver a peça mudando enquanto mexe nos deslizantes
+- Nome sobre a Inicial: tamanho do nome vinculado ao da inicial (ligado por padrão, proporção de 40%, continua editável) e espessura do nome (encaixe e sobressalência) proporcional ao tamanho dele; espessura mínima de 1 mm na placa do nome
+
 ### v1.8.0 — 07/12/2026
 - Geradores 3D: campos que medem a peça no plano da mesa passam a se chamar "Tamanho" (espessura e profundidade indicam o eixo Z); câmera do 3D também se aproxima quando a peça fica pequena demais
 
